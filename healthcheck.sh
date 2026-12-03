@@ -19,8 +19,13 @@ SERVICES="crond sshd"
 check_services() {
 	echo "=== Services Check ==="
 
+	# List each service and show active or inactive after it.
+	#   - Testing: 
+	#     "sudo systemctl stop crond" run script. 
+	#     "sudo systemctl stop crond" run script.
 	for service in $SERVICES; do
 		echo "$service"
+		systemctl is-active $service
 	done
 
 }
