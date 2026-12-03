@@ -1,2 +1,34 @@
 #!/bin/bash
+#
+# healthcheck.sh - Linux health check
+#
+# This script performs three administrative tasks:
+#  1. Checks services are running or not
+#  2. Checks disks to make sure they are below threshold
+#  3. Checks logs for errors since last boot
+#
+#  Usage: sudo ./healthcheck.sh
+#
+#  Author: Trevor
+#  Course: Linux Administration
+#  Assignment: 1
+
+check_services() {
+	echo "=== Services Check ==="
+}
+
+check_disk() {
+	echo "=== Disk Check ==="
+}
+
+check_logs() {
+	echo "=== Log Check ==="
+}
+
 echo "Health Check"
+echo
+
+check_services
+check_disk
+check_logs
+
