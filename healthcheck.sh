@@ -13,8 +13,16 @@
 #  Course: Linux Administration
 #  Assignment: 1
 
+# Add services you want to check are running
+SERVICES="crond sshd"
+
 check_services() {
 	echo "=== Services Check ==="
+
+	for service in $SERVICES; do
+		echo "$service"
+	done
+
 }
 
 check_disk() {
