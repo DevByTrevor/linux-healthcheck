@@ -7,7 +7,7 @@
 #  2. Checks disks to make sure they are below threshold
 #  3. Checks logs for errors since last boot
 #
-#  Usage: sudo ./healthcheck.sh [--disk-threshold PERCENT] [--services NAME...]
+#  Usage: sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...]
 #
 #  Author: Trevor
 #  Course: Linux Administration
@@ -29,10 +29,11 @@ IS_CRONTAB=false
 
 # Print how to run the script
 show_usage() {
-        echo "Usage: sudo $0 [--disk-threshold PERCENT] [--services NAME...]"
-	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --services sshd crond"
+        echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...]"
+	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /home --services sshd crond"
 	echo "Crontab example: 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
 	echo "  --disk-threshold PERCENT      warn when a disk is fuller than this (default: 50)"
+	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /home /boot)"
 	echo "  --services NAME...	services to check are running (default: sshd crond)"
 	echo "  --is-crontab	cleaner output for cron logs (no usage help)"
 	echo "  --help	show this usage information"
@@ -56,6 +57,15 @@ while [ $# -gt 0 ]; do
 			shift
 			DISK_THRESHOLD="$1"
 			shift
+			;;
+		--disk-mount-points)
+			shift
+			DISK_MOUNT_POINTS=""
+			# Get the mount points until the end, or the next option
+			while [ $# -gt 0 ] && [[ "$1" != --* ]]; do
+				DISK_MOUNT_POINTS="$DISK_MOUNT_POINTS $1"
+				shift
+			done
 			;;
 		--is-crontab)
 			IS_CRONTAB=true
@@ -83,6 +93,13 @@ fi
 # Validate --services has a value set with it
 if [ -z "$SERVICES" ]; then
 	echo "Error: --services needs at least one service name"
+	show_usage
+	exit 1
+fi
+
+# Validate --disk-mount-points has a value set with it
+if [ -z "DISK_MOUNT_POINTS" ]; then
+	echo "Error: --disk-mount-points need at least one mount point"
 	show_usage
 	exit 1
 fi
