@@ -36,7 +36,7 @@ check_services() {
 
 check_disk() {
 	echo "=== Disk Check ==="
-	df --output=pcent,target | tail -n +2 |
+	df --output=pcent,target / /home /boot | tail -n +2 |
 	while read -r usage_percent mount_point; do
 		echo "$mount_point $usage_percent"
 	done
