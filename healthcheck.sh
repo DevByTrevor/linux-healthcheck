@@ -14,15 +14,16 @@
 #  Assignment: 1
 
 # Add services you want to check are running
+# Each service is seperated by a space, tab or newline
 SERVICES="crond sshd"
 
 check_services() {
 	echo "=== Services Check ==="
 
-	# List each service and show active or inactive after it.
+	# Check each set service and report if it's running or not.
 	#   - Testing: 
-	#     "sudo systemctl stop crond" run script. 
-	#     "sudo systemctl stop crond" run script.
+	#     "sudo systemctl stop crond" then run script. 
+	#     "sudo systemctl stop crond" then run script.
 	for service in $SERVICES; do
 		if systemctl is-active --quiet "$service"; then
 			echo "OK	$service is running"
