@@ -20,6 +20,7 @@ SERVICES="crond sshd"
 # Add disk threshold number up to what is ok for the disk usage percent
 DISK_THRESHOLD=50
 
+# true when using option --is-crontab. Hides the usage help
 IS_CRONTAB=false
 
 # Print how to run the script
@@ -82,6 +83,7 @@ if [ -z "$SERVICES" ]; then
 	exit 1
 fi
 
+# Task 1: Check that services are running
 check_services() {
 	echo "=== Services Check ==="
 
@@ -99,6 +101,7 @@ check_services() {
 
 }
 
+# Task 2: Warn about disk over the threshold
 check_disk() {
 	echo "=== Disk Check ==="
 
@@ -113,6 +116,7 @@ check_disk() {
 	done
 }
 
+# Task 3: Look for errors in the system log
 check_logs() {
 	echo "=== Log Check ==="
 
@@ -127,6 +131,7 @@ check_logs() {
 	fi
 }
 
+# Run all three checks
 echo "Health Check on $(date)"
 echo
 
