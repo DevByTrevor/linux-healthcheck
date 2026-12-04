@@ -99,7 +99,7 @@ fi
 
 # Validate --disk-mount-points has a value set with it
 if [ -z "$DISK_MOUNT_POINTS" ]; then
-	echo "Error: --disk-mount-points need at least one mount point"
+	echo "Error: --disk-mount-points needs at least one mount point"
 	show_usage
 	exit 1
 fi
@@ -126,7 +126,7 @@ check_services() {
 check_disk() {
 	echo "=== Disk Check ==="
 
-	# $DISK_MOUNT_POINT needs to be left without quotes around it so bash will
+	# $DISK_MOUNT_POINTS needs to be left without quotes around it so bash will
 	# split them into each mount point for df
 	df --output=pcent,target $DISK_MOUNT_POINTS | tail -n +2 |
 	while read -r usage_percent mount_point; do
