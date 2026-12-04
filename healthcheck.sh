@@ -128,9 +128,13 @@ check_disk() {
 
 	# $DISK_MOUNT_POINTS needs to be left without quotes around it so bash will
 	# split them into each mount point for df
+	# --output=pcent,target (only the percent with mount point)
+	# tail -n +2 (skip the header line)
 	df --output=pcent,target $DISK_MOUNT_POINTS | tail -n +2 |
 	while read -r usage_percent mount_point; do
+		# Removes the % so the number can be compared
 		usage=${usage_percent%\%}
+
 		if [ "$usage" -gt "$DISK_THRESHOLD" ]; then
 			echo "WARNING	$mount_point is at $usage_percent"
 		else
@@ -143,6 +147,7 @@ check_disk() {
 check_logs() {
 	echo "=== Log Check ==="
 
+	# Count errors, json output was used because it's one line per entry
 	error_count=$(journalctl -p err -o json -b | wc -l)
 
 	if [ "$error_count" -eq 0 ]; then
