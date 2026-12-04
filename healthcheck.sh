@@ -155,6 +155,9 @@ check_logs() {
 	else
 		echo "WARNING	Found $error_count errors since last boot"
 		echo "The errors are:"
+		# -p err (priority is set to errors)
+		# -b (only display since last boot)
+		# --no-pager (do not use less just display it all)
 		journalctl -p err -b --no-pager
 	fi
 }
