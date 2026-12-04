@@ -18,16 +18,36 @@
 SERVICES="crond sshd"
 
 # Add disk threshold number up to what is ok for the disk usage percent
-# First value after script is threshold, if empty use default 50
-DISK_THRESHOLD=${1:-50}
+DISK_THRESHOLD=50
 
+# Print how to run the script
 show_usage() {
-        echo "Usage: sudo $0 [threshold]"
-        echo "  threshold       disk usage warning level in percent (default: 50)"
+        echo "Usage: sudo $0 [--disk-threshold PERCENT]"
+	echo "  --disk-threshold PERCENT      warn when a disk is fuller than this (default: 50)"
 }
+
+# Read options from the command line
+# $1 is always current value
+# shift will remove that value making the new one $1
+# It will loop until it has no more values
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--disk-threshold)
+			shift
+			DISK_THRESHOLD="$1"
+			shift
+			;;
+		*)
+			echo "Error: unknown option $1"
+			show_usage
+			exit 1
+			;;
+	esac
+done
 
 # Validate disk threshold is only digits
 if ! [[ "$DISK_THRESHOLD" =~ ^[0-9]+$ ]]; then
+	echo "Error: --disk-threshold needs a whole number"
 	show_usage
 	exit 1
 fi	
