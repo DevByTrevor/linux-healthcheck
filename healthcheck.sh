@@ -98,7 +98,7 @@ if [ -z "$SERVICES" ]; then
 fi
 
 # Validate --disk-mount-points has a value set with it
-if [ -z "DISK_MOUNT_POINTS" ]; then
+if [ -z "$DISK_MOUNT_POINTS" ]; then
 	echo "Error: --disk-mount-points need at least one mount point"
 	show_usage
 	exit 1
