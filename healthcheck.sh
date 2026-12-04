@@ -26,6 +26,7 @@ show_usage() {
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --services sshd crond"
 	echo "  --disk-threshold PERCENT      warn when a disk is fuller than this (default: 50)"
 	echo "  --services NAME...	services to check are running (default: sshd crond)"
+	echo "  --help	show this usage information"
 }
 
 # Read options from the command line
@@ -47,6 +48,10 @@ while [ $# -gt 0 ]; do
 			DISK_THRESHOLD="$1"
 			shift
 			;;
+		--help)
+                        show_usage
+                        exit 0
+                        ;;
 		*)
 			echo "Error: unknown option $1"
 			show_usage
