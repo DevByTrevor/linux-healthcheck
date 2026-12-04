@@ -14,7 +14,7 @@
 #  Assignment: 1
 
 # Add services you want to check are running
-# Each service is seperated by a space, tab or newline
+# Each service is separated by a space, tab or newline
 SERVICES="crond sshd"
 
 # Add disk threshold number up to what is ok for the disk usage percent
@@ -77,7 +77,7 @@ fi
 
 # Validate --services has a value set with it
 if [ -z "$SERVICES" ]; then
-	echo "Error: --services need at least one service name"
+	echo "Error: --services needs at least one service name"
 	show_usage
 	exit 1
 fi
