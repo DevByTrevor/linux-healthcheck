@@ -20,6 +20,10 @@ SERVICES="crond sshd"
 # Add disk threshold number up to what is ok for the disk usage percent
 DISK_THRESHOLD=50
 
+# Add mount points of the disks to check
+# Each mount point is separated by a space
+DISK_MOUNT_POINTS="/ /home /boot"
+
 # true when using option --is-crontab. Hides the usage help
 IS_CRONTAB=false
 
@@ -105,7 +109,9 @@ check_services() {
 check_disk() {
 	echo "=== Disk Check ==="
 
-	df --output=pcent,target / /home /boot | tail -n +2 |
+	# $DISK_MOUNT_POINT needs to be left without quotes around it so bash will
+	# split them into each mount point for df
+	df --output=pcent,target $DISK_MOUNT_POINTS | tail -n +2 |
 	while read -r usage_percent mount_point; do
 		usage=${usage_percent%\%}
 		if [ "$usage" -gt "$DISK_THRESHOLD" ]; then
