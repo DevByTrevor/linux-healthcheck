@@ -24,6 +24,7 @@ DISK_THRESHOLD=50
 show_usage() {
         echo "Usage: sudo $0 [--disk-threshold PERCENT]"
 	echo "  --disk-threshold PERCENT      warn when a disk is fuller than this (default: 50)"
+	echo "  --services NAME...	services to check are running (default: sshd crond)"
 }
 
 # Read options from the command line
