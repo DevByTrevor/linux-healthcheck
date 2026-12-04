@@ -32,6 +32,14 @@ show_usage() {
 # It will loop until it has no more values
 while [ $# -gt 0 ]; do
 	case "$1" in
+		--services)
+			shift
+			SERVICES=""
+			while [ $# -gt 0 ] && [[ "$1" != --* ]]; do
+				SERVICES="$SERVICES $1"
+				shift
+			done
+			;;
 		--disk-threshold)
 			shift
 			DISK_THRESHOLD="$1"
@@ -50,7 +58,14 @@ if ! [[ "$DISK_THRESHOLD" =~ ^[0-9]+$ ]]; then
 	echo "Error: --disk-threshold needs a whole number"
 	show_usage
 	exit 1
-fi	
+fi
+
+# Validate --services has a value set with it
+if [ -z "$SERVICES" ]; then
+	echo "Error: --services need at least one service name"
+	show_usage
+	exit 1
+fi
 
 check_services() {
 	echo "=== Services Check ==="
