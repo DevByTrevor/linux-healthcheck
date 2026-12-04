@@ -39,6 +39,7 @@ check_services() {
 
 check_disk() {
 	echo "=== Disk Check ==="
+
 	df --output=pcent,target / /home /boot | tail -n +2 |
 	while read -r usage_percent mount_point; do
 		usage=${usage_percent%\%}
@@ -52,7 +53,9 @@ check_disk() {
 
 check_logs() {
 	echo "=== Log Check ==="
+
 	error_count=$(journalctl -p err -o json -b | wc -l)
+
 	if [ "$error_count" -eq 0 ]; then
 		echo "OK	No errors since last boot"
 	else
@@ -64,8 +67,9 @@ check_logs() {
 
 echo "Health Check"
 echo
-
 check_services
+echo
 check_disk
+echo
 check_logs
 
