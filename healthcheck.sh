@@ -7,7 +7,7 @@
 #  2. Checks disks to make sure they are below threshold
 #  3. Checks logs for errors since last boot
 #
-#  Usage: sudo ./healthcheck.sh
+#  Usage: sudo ./healthcheck.sh [--disk-threshold PERCENT] [--services NAME...]
 #
 #  Author: Trevor
 #  Course: Linux Administration
