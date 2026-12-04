@@ -39,7 +39,11 @@ check_disk() {
 	df --output=pcent,target / /home /boot | tail -n +2 |
 	while read -r usage_percent mount_point; do
 		usage=${usage_percent%\%}
-		echo "$mount_point $usage%"
+		if [ "$usage" -gt 6 ]; then
+			echo "WARNING	$mount_point is at $usage_percent"
+		else
+			echo "OK	$mount_point is at $usage_percent"
+		fi
 	done
 }
 
