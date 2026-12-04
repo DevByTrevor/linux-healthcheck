@@ -24,7 +24,6 @@ check_services() {
 	#     "sudo systemctl stop crond" run script. 
 	#     "sudo systemctl stop crond" run script.
 	for service in $SERVICES; do
-		echo "$service"
 		if systemctl is-active --quiet "$service"; then
 			echo "OK	$service is running"
 		else
