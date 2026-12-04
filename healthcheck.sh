@@ -111,7 +111,7 @@ check_services() {
 	# Check each set service and report if it's running or not.
 	#   - Testing: 
 	#     "sudo systemctl stop crond" then run script. 
-	#     "sudo systemctl stop crond" then run script.
+	#     "sudo systemctl start crond" then run script.
 	for service in $SERVICES; do
 		if systemctl is-active --quiet "$service"; then
 			echo "OK	$service is running"
