@@ -52,7 +52,7 @@ check_disk() {
 
 check_logs() {
 	echo "=== Log Check ==="
-	error_count=$(journalctl -p err --since="2 days ago" | wc -l)
+	error_count=$(journalctl -p err -o json --since="2 days ago" | wc -l)
 	echo "Error Count: $error_count"
 	journalctl -p err --since="2 days ago"
 }
