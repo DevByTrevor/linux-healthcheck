@@ -85,22 +85,22 @@ done
 
 # Validate disk threshold is only digits
 if ! [[ "$DISK_THRESHOLD" =~ ^[0-9]+$ ]]; then
-	echo "Error: --disk-threshold needs a whole number"
-	show_usage
+	echo "Error: --disk-threshold needs a whole number" >&2
+	show_usage >&2
 	exit 1
 fi
 
 # Validate --services has a value set with it
 if [ -z "$SERVICES" ]; then
-	echo "Error: --services needs at least one service name"
-	show_usage
+	echo "Error: --services needs at least one service name" >&2
+	show_usage >&2
 	exit 1
 fi
 
 # Validate --disk-mount-points has a value set with it
 if [ -z "$DISK_MOUNT_POINTS" ]; then
-	echo "Error: --disk-mount-points needs at least one mount point"
-	show_usage
+	echo "Error: --disk-mount-points needs at least one mount point" >&2
+	show_usage >&2
 	exit 1
 fi
 
