@@ -18,7 +18,8 @@
 SERVICES="crond sshd"
 
 # Add disk threshold number up to what is ok for the disk usage percent
-DISK_THRESHOLD=6
+# First value after script is threshold, if empty use default 50
+DISK_THRESHOLD=${1:-50}
 
 check_services() {
 	echo "=== Services Check ==="
