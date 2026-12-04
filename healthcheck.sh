@@ -17,6 +17,9 @@
 # Each service is seperated by a space, tab or newline
 SERVICES="crond sshd"
 
+# Add disk threshold number up to what is ok for the disk usage percent
+DISK_THRESHOLD=6
+
 check_services() {
 	echo "=== Services Check ==="
 
@@ -39,7 +42,7 @@ check_disk() {
 	df --output=pcent,target / /home /boot | tail -n +2 |
 	while read -r usage_percent mount_point; do
 		usage=${usage_percent%\%}
-		if [ "$usage" -gt 6 ]; then
+		if [ "$usage" -gt "$DISK_THRESHOLD" ]; then
 			echo "WARNING	$mount_point is at $usage_percent"
 		else
 			echo "OK	$mount_point is at $usage_percent"
