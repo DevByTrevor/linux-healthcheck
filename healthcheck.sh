@@ -21,10 +21,14 @@ SERVICES="crond sshd"
 # First value after script is threshold, if empty use default 50
 DISK_THRESHOLD=${1:-50}
 
+show_usage() {
+        echo "Usage: sudo $0 [threshold]"
+        echo "  threshold       disk usage warning level in percent (default: 50)"
+}
+
 # Validate disk threshold is only digits
 if ! [[ "$DISK_THRESHOLD" =~ ^[0-9]+$ ]]; then
-	echo "Usage: sudo $0 [threshold]"
-	echo "  threshold	disk usage warning level in percent (default: 50)"
+	show_usage
 	exit 1
 fi	
 
