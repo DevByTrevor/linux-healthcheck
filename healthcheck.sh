@@ -52,7 +52,7 @@ while [ $# -gt 0 ]; do
 			DISK_THRESHOLD="$1"
 			shift
 			;;
-		--is-crontab=true)
+		--is-crontab)
 			IS_CRONTAB=true
 			shift
 			;;
