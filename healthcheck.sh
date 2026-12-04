@@ -32,11 +32,11 @@ show_usage() {
 	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...]"
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /home --services sshd crond"
 	echo "Crontab example: 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
-	echo "  --disk-threshold PERCENT      warn when a disk is fuller than this (default: 50)"
+	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this (default: 50)"
 	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /home /boot)"
-	echo "  --services NAME...	services to check are running (default: sshd crond)"
-	echo "  --is-crontab	cleaner output for cron logs (no usage help)"
-	echo "  --help	show this usage information"
+	echo "  --services NAME...		services to check are running (default: sshd crond)"
+	echo "  --is-crontab			cleaner output for cron logs (no usage help)"
+	echo "  --help			show this usage information"
 }
 
 # Read options from the command line
