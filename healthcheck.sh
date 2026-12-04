@@ -72,9 +72,9 @@ while [ $# -gt 0 ]; do
 			shift
 			;;
 		--help)
-                        show_usage
-                        exit 0
-                        ;;
+			show_usage
+			exit 0
+			;;
 		*)
 			echo "Error: unknown option $1"
 			show_usage
