@@ -20,12 +20,16 @@ SERVICES="crond sshd"
 # Add disk threshold number up to what is ok for the disk usage percent
 DISK_THRESHOLD=50
 
+IS_CRONTAB=false
+
 # Print how to run the script
 show_usage() {
         echo "Usage: sudo $0 [--disk-threshold PERCENT] [--services NAME...]"
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --services sshd crond"
+	echo "Crontab example: 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
 	echo "  --disk-threshold PERCENT      warn when a disk is fuller than this (default: 50)"
 	echo "  --services NAME...	services to check are running (default: sshd crond)"
+	echo "  --is-crontab	cleaner output for cron logs (no usage help)"
 	echo "  --help	show this usage information"
 }
 
@@ -46,6 +50,10 @@ while [ $# -gt 0 ]; do
 		--disk-threshold)
 			shift
 			DISK_THRESHOLD="$1"
+			shift
+			;;
+		--is-crontab=true)
+			IS_CRONTAB=true
 			shift
 			;;
 		--help)
@@ -121,6 +129,13 @@ check_logs() {
 
 echo "Health Check on $(date)"
 echo
+
+# Display the usage helper unless you are using crontabs to run it
+if [ "$IS_CRONTAB" = false ]; then
+	show_usage
+	echo
+fi
+
 check_services
 echo
 check_disk
