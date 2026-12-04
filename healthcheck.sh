@@ -36,6 +36,7 @@ check_services() {
 
 check_disk() {
 	echo "=== Disk Check ==="
+	df --output=pcent,target
 }
 
 check_logs() {
