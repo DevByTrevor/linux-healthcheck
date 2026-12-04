@@ -65,7 +65,7 @@ check_logs() {
 	fi
 }
 
-echo "Health Check"
+echo "Health Check on $(date)"
 echo
 check_services
 echo
