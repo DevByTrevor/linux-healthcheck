@@ -7,7 +7,7 @@
 #  2. Checks disks to make sure they are below threshold
 #  3. Checks logs for errors since last boot
 #
-#  Usage: sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...]
+#  Usage: sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]
 #
 #  Author: Trevor
 #  Course: Linux Administration
@@ -29,7 +29,7 @@ IS_CRONTAB=false
 
 # Print how to run the script
 show_usage() {
-	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...]"
+	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]"
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /home --services sshd crond"
 	echo "Crontab example: 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
 	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this (default: 50)"
