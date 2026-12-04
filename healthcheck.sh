@@ -119,7 +119,6 @@ check_services() {
 			echo "WARNING	$service is not running"
 		fi
 	done
-
 }
 
 # Task 2: Warn about disk over the threshold
