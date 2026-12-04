@@ -52,6 +52,7 @@ check_disk() {
 
 check_logs() {
 	echo "=== Log Check ==="
+	journalctl -p err
 }
 
 echo "Health Check"
