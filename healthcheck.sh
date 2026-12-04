@@ -52,13 +52,13 @@ check_disk() {
 
 check_logs() {
 	echo "=== Log Check ==="
-	error_count=$(journalctl -p err -o json --since="2 days ago" | wc -l)
+	error_count=$(journalctl -p err -o json -b | wc -l)
 	if [ "$error_count" -eq 0 ]; then
-		echo "OK	No errors for the last 2 days"
+		echo "OK	No errors since last boot"
 	else
-		echo "WARNING	Found $error_count errors over the last 2 days"
+		echo "WARNING	Found $error_count errors since last boot"
 		echo "The errors are:"
-		journalctl -p err --since="2 days ago"
+		journalctl -p err -b
 	fi
 }
 
