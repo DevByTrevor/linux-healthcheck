@@ -30,7 +30,7 @@ Examples:
 
 ```
 sudo ./healthcheck.sh
-sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd crond
+sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd
 ```
 
 Run it with `sudo`. Without root (or the `wheel`, `adm` or `systemd-journal`
