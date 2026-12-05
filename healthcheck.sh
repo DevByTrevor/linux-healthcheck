@@ -62,6 +62,14 @@ while [ $# -gt 0 ]; do
 			;;
 		--disk-threshold)
 			shift
+			# Stop if the number was left out. Without this, the next option
+			# (like --services) is taken as the threshold and the error is confusing.
+			#   - Testing: --disk-threshold --services sshd (error about the threshold)
+			if [ $# -eq 0 ] || [[ "$1" == --* ]]; then
+				echo "Error: --disk-threshold needs a whole number" >&2
+				show_usage >&2
+				exit 1
+			fi
 			DISK_THRESHOLD="$1"
 			shift
 			;;
