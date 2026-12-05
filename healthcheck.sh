@@ -47,7 +47,7 @@ show_usage() {
 	echo "Crontab example (add with sudo crontab -e): 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
 	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this, 0 to 100 (default: 50)"
 	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /boot)"
-	echo "  --services NAME...		services to check are running (default: sshd crond)"
+	echo "  --services NAME...		services to check are running (default: crond sshd)"
 	echo "  --is-crontab			cleaner output for cron logs (no usage help)"
 	echo "  --help			show this usage information"
 	echo "Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING"
