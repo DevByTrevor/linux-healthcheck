@@ -8,7 +8,8 @@ It does three checks and prints `OK` or `WARNING` for each result:
 1. **Services:** checks that each service is running (default: `crond sshd`,
    or `cron ssh` on Ubuntu).
 2. **Disks:** warns when a disk is fuller than the threshold (default: 50%)
-   or a mount point doesn't exist (default mount points: `/ /boot`).
+   or a mount point doesn't exist (default mount points: `/ /boot`, plus
+   `/home` when it's mounted separately, as on Fedora).
 3. **Logs:** counts errors in the journal since the last boot and lists them.
 
 ## Usage
@@ -20,7 +21,7 @@ sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [
 | Option | What it does |
 |---|---|
 | `--disk-threshold PERCENT` | Warn when a disk is fuller than this, 0 to 100 (default: 50) |
-| `--disk-mount-points PATH...` | Mount points to check (default: `/ /boot`) |
+| `--disk-mount-points PATH...` | Mount points to check (default: `/ /boot`, plus `/home` if mounted separately) |
 | `--services NAME...` | Services to check (default: `crond sshd`, Ubuntu: `cron ssh`) |
 | `--is-crontab` | Hide the usage help, for cleaner cron logs |
 | `--help` | Show the usage help and exit |
@@ -64,6 +65,7 @@ OK	sshd is running
 === Disk Check ===
 OK	/ is at 6%
 OK	/boot is at 30%
+OK	/home is at 6%
 
 === Log Check ===
 OK	No errors since last boot

@@ -33,9 +33,16 @@ DISK_THRESHOLD=50
 
 # Add mount points of the disks to check
 # Each mount point is separated by a space
-# / and /boot work on both Fedora and Ubuntu. /home is left out because on a
-# default install it's on the same disk as / and would just repeat it.
+# / and /boot work on both Fedora and Ubuntu. /home is only added when it's
+# its own mount point: Fedora mounts /home separately (a btrfs subvolume), but
+# on Ubuntu it's just a folder on /, so df would only repeat the / line.
+# mountpoint -q checks this quietly, so this works on any install, not just
+# these two distros. --disk-mount-points still overrides this.
+#   - Testing: run with no options on Fedora (/, /boot, /home) and Ubuntu (/, /boot)
 DISK_MOUNT_POINTS="/ /boot"
+if mountpoint -q /home; then
+	DISK_MOUNT_POINTS="$DISK_MOUNT_POINTS /home"
+fi
 
 # true when using option --is-crontab. Hides the usage help
 IS_CRONTAB=false
@@ -52,7 +59,7 @@ show_usage() {
 	# journal may not show every error without root, but admin users can see journals.
 	echo "Crontab example (add with sudo crontab -e): 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
 	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this, 0 to 100 (default: 50)"
-	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /boot)"
+	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /boot, and /home if it's mounted separately)"
 	echo "  --services NAME...		services to check are running (default: crond sshd, Ubuntu: cron ssh)"
 	echo "  --is-crontab			cleaner output for cron logs (no usage help)"
 	echo "  --help			show this usage information"
