@@ -28,8 +28,15 @@ sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [
 
 Examples:
 
+Run with the defaults:
+
 ```
 sudo ./healthcheck.sh
+```
+
+Set the threshold, mount points and services:
+
+```
 sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd
 ```
 
