@@ -5,7 +5,8 @@ Linux Administration course, Assignment 1.
 
 It does three checks and prints `OK` or `WARNING` for each result:
 
-1. **Services:** checks that each service is running (default: `crond sshd`).
+1. **Services:** checks that each service is running (default: `crond sshd`,
+   or `cron ssh` on Ubuntu).
 2. **Disks:** warns when a disk is fuller than the threshold (default: 50%)
    or a mount point doesn't exist (default mount points: `/ /boot`).
 3. **Logs:** counts errors in the journal since the last boot and lists them.
@@ -20,7 +21,7 @@ sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [
 |---|---|
 | `--disk-threshold PERCENT` | Warn when a disk is fuller than this, 0 to 100 (default: 50) |
 | `--disk-mount-points PATH...` | Mount points to check (default: `/ /boot`) |
-| `--services NAME...` | Services to check (default: `crond sshd`) |
+| `--services NAME...` | Services to check (default: `crond sshd`, Ubuntu: `cron ssh`) |
 | `--is-crontab` | Hide the usage help, for cleaner cron logs |
 | `--help` | Show the usage help and exit |
 
@@ -36,16 +37,14 @@ group) the journal hides system errors, and the script warns about that.
 
 ### Ubuntu
 
-Ubuntu names the services differently, so run it with:
-
-```
-sudo ./healthcheck.sh --services cron ssh
-```
+Ubuntu names the services `cron` and `ssh` instead of `crond` and `sshd`. The
+script reads `/etc/os-release` and picks the right names, so no options are
+needed. Anything Debian based gets the Ubuntu names.
 
 ### Running it from cron
 
 Add it to root's crontab with `sudo crontab -e`. A normal user's crontab can't
-write to `/var/log`. On Ubuntu, add `--services cron ssh` to the line.
+write to `/var/log`.
 
 ```
 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1
