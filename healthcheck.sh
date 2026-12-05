@@ -277,4 +277,3 @@ if [ "$WARNING_FOUND" = true ]; then
 	exit 2
 fi
 exit 0
-
