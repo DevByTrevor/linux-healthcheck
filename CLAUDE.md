@@ -56,7 +56,8 @@ course, Assignment 1.
 - Then run these on Fedora, and on Ubuntu for anything that touches services,
   disks or the journal, and confirm the output and exit code (`echo $?`):
     - no options (defaults, usage shown at top). Services are `crond sshd` on
-      Fedora and `cron ssh` on Ubuntu. Exits 2 if the journal has errors since
+      Fedora and `cron ssh` on Ubuntu. Disks are `/ /boot /home` on Fedora
+      (`/home` is its own mount) and `/ /boot` on Ubuntu. Exits 2 if the journal has errors since
       boot (varies by boot, on either VM); that's expected.
     - `--help` (usage only, exit 0)
     - `--is-crontab` (no usage block)
