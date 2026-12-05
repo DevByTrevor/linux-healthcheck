@@ -6,14 +6,28 @@ and reports journal errors since last boot. Written for the Linux Administration
 course, Assignment 1.
 
 ## Environment
-- Edited on Windows in PhpStorm; the script **runs on a Fedora 45 Hyper-V VM**.
-  Never run it on Windows. Run it on the VM:
+- Edited on Windows in PhpStorm; the script runs on two Hyper-V VMs:
+  **Fedora 45** (primary) and **Ubuntu Server 26** (second distro).
+  Never run it on Windows. Run it on the VMs:
   `ssh trevor@fedora 'cd ~/dev/linux-healthcheck && bash ./healthcheck.sh'`
+  `ssh trevor@ubuntu 'cd ~/dev/linux-healthcheck && bash ./healthcheck.sh'`
+  (`ubuntu` is a Host alias in the Windows `~/.ssh/config`; it sets the
+  key and points at `ubuntu26server.mshome.net`.)
 - With sudo (full journal access, as it will run in production) no sudo password is needed:
   `ssh -t trevor@fedora 'cd ~/dev/linux-healthcheck && sudo bash ./healthcheck.sh'`
-- PhpStorm uploads on save unless PhpStorm is closed. If you edit files outside PhpStorm, sync first:
+  `ssh -t trevor@ubuntu 'cd ~/dev/linux-healthcheck && sudo bash ./healthcheck.sh'`
+- PhpStorm uploads on save to Fedora unless PhpStorm is closed. Ubuntu is not
+  synced by PhpStorm, and if you edit files outside PhpStorm, sync first:
   `scp healthcheck.sh trevor@fedora:~/dev/linux-healthcheck/`
-- Git lives on Windows only. The VM copy is disposable.
+  `scp healthcheck.sh trevor@ubuntu:~/dev/linux-healthcheck/`
+- If `~/dev/linux-healthcheck` doesn't exist on a VM, create it before syncing
+  (no need to ask; it's in the home folder and changes nothing else):
+  `ssh trevor@ubuntu 'mkdir -p ~/dev/linux-healthcheck'`
+- Ubuntu names the default services `cron` and `ssh`, so a no-options run there
+  warns that `crond` is not found (exit 2). `sshd` still works on Ubuntu as an
+  alias for `ssh`. Use `--services cron ssh` on Ubuntu to get an all-OK run.
+- shellcheck is only installed on Fedora, so lint there.
+- Git lives on Windows only. The VM copies are disposable.
 
 ## Style (match the existing script)
 - `#!/bin/bash`, tab indentation, LF line endings (enforced by .gitattributes).
@@ -36,12 +50,14 @@ course, Assignment 1.
 - Don't add `set -euo pipefail` without asking; the script isn't written for it.
 
 ## Checking changes
-- Lint on the VM: `ssh trevor@fedora 'cd ~/dev/linux-healthcheck && shellcheck healthcheck.sh'`
+- Lint on Fedora: `ssh trevor@fedora 'cd ~/dev/linux-healthcheck && shellcheck healthcheck.sh'`
   The only accepted warning is SC2086 on the intentional word splitting above
   (currently the `df ... $existing_mount_points` line).
-- Then run these and confirm the output and exit code (`echo $?`):
-    - no options (defaults, usage shown at top). The VM's journal has errors
-      since boot, so this exits 2 there; that's expected.
+- Then run these on Fedora, and on Ubuntu for anything that touches services,
+  disks or the journal, and confirm the output and exit code (`echo $?`):
+    - no options (defaults, usage shown at top). Exits 2 if the journal has
+      errors since boot (varies by boot, on either VM), and always on Ubuntu
+      because it has no `crond`; that's expected.
     - `--help` (usage only, exit 0)
     - `--is-crontab` (no usage block)
     - `--disk-threshold 1` (every disk should WARN, exit 2)
@@ -53,11 +69,12 @@ course, Assignment 1.
       `--disk-threshold --services sshd`, `--services` with no names,
       `--disk-mount-points` with no paths, `--bogus` (each must print an
       error to stderr and exit 1)
-- To check exit 0 on the VM, which always has journal errors, put a fake
-  `journalctl` that prints nothing first on PATH (in `/tmp`, without sudo) and
-  delete it afterwards. Don't clear the real journal.
+- To check exit 0, run with all-OK services (Ubuntu: `--services cron ssh`).
+  Whether the journal has errors since boot changes from boot to boot, so check
+  first. If it has errors, put a fake `journalctl` that prints nothing first on
+  PATH (in `/tmp`, without sudo) and delete it afterwards. Don't clear the real journal.
 
 ## Rules
 - One feature per commit. Don't commit or push unless I ask.
-- Ask before anything that changes the VM: stopping/starting services,
+- Ask before anything that changes either VM: stopping/starting services,
   installing packages, editing /etc or crontab, rebooting.
