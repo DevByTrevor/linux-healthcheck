@@ -12,6 +12,50 @@ It does three checks and prints `OK` or `WARNING` for each result:
    `/home` when it's mounted separately, as on Fedora).
 3. **Logs:** counts errors in the journal since the last boot and lists them.
 
+## How it was made
+
+I started this the way most of us start: SSH'd into a Fedora VM, opening the
+script in vim, running it, seeing what broke, and fixing it and write a new
+feature. Over two days that was about 110 trips into vim, about 110 runs, and
+around 50 small commits pushed to GitHub (yes, I had AI total up my fedora
+command line history), one change at a time (service check, then OK/WARNING
+messages, then disk usage, then the journal, then options).
+
+[This is the script as I left it](https://github.com/DevByTrevor/linux-healthcheck/blob/f08758b86df751f461f7a9f0c0ec99a13fa9c2d6/healthcheck.sh)
+at my last hand-written commit (`f08758b`, "send error to stderr"): 179 lines,
+all three checks working, with options and comments.
+
+Then I changed how I worked. I set up PhpStorm on Windows to upload the file
+to the VM on auto save, and wrote a `CLAUDE.md` with claudes help that
+describes the project, the coding style, how to test on both VMs, and my
+rules: one feature per commit, nothing is committed until I say so, and ask
+before changing anything on the VMs. From there I used Claude Code for agentic
+coding, and the loop got a lot faster:
+
+1. I asked for a feature or a fix.
+2. Claude made the change and tested it on both the Fedora and Ubuntu VMs
+   over SSH.
+3. I reviewed every change in PhpStorm's commit diff, changed anything I
+   didn't like, and ran the script on the VMs myself to make sure it worked.
+4. Once I was happy with it, I told Claude to commit it. No more typing
+   `git add .` and `git commit -m "..."` every few minutes.
+
+Claude did the typing; I decided what went in. Those commits have a
+`Co-Authored-By: Claude` line, so you can see in the history exactly where
+the AI part starts.
+
+At that point I asked claude to find the things I just missed and it picked
+up exit codes. From there I asked it about input checking, got it to write
+support for Ubuntu support, and the warning when it isn't run as root. Not
+everything worked on the first try. When we went after the boot errors at the
+bottom of this page, the first kernel fix we tried did nothing. We tested it,
+saw it fail, read the kernel source, and found the right function to turn
+off. Testing every change on the real VMs is what made it work.
+
+I really enjoyed the start. I learned each command from its `man` page and
+set up the structure of the script myself. When I brought AI in, it had
+something to build on, and it followed the way I had already laid things out.
+
 ## Usage
 
 ```
