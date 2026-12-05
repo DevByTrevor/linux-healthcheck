@@ -4,6 +4,7 @@
 [![Bash](https://img.shields.io/badge/language-Bash-4EAA25?logo=gnubash&logoColor=white)](healthcheck.sh)
 [![Tested on Fedora 45 Workstation](https://img.shields.io/badge/tested%20on-Fedora%2045%20Workstation-51A2DA?logo=fedora&logoColor=white)](https://fedoraproject.org/workstation/)
 [![Tested on Ubuntu Server 26.04 LTS](https://img.shields.io/badge/tested%20on-Ubuntu%20Server%2026.04%20LTS-E95420?logo=ubuntu&logoColor=white)](https://ubuntu.com/server)
+[![ShellCheck](https://github.com/DevByTrevor/linux-healthcheck/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/DevByTrevor/linux-healthcheck/actions/workflows/shellcheck.yml)
 
 A Bash health check for Fedora that also works on Ubuntu. Written for the
 Linux Administration course, Assignment 1.
