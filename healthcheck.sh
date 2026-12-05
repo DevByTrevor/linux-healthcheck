@@ -125,11 +125,30 @@ check_services() {
 check_disk() {
 	echo "=== Disk Check ==="
 
-	# $DISK_MOUNT_POINTS needs to be left without quotes around it so bash will
+	# Warn about mount points that don't exist, and only give df the ones that do.
+	# Without this, df prints its own error and the missing mount point
+	# never gets a WARNING line, so it gets missed in the cron log.
+	#   - Testing: --disk-mount-points / /nope (/ is OK, /nope is a WARNING)
+	existing_mount_points=""
+	for mount_point in $DISK_MOUNT_POINTS; do
+		if [ -d "$mount_point" ]; then
+			existing_mount_points="$existing_mount_points $mount_point"
+		else
+			echo "WARNING	$mount_point does not exist"
+		fi
+	done
+
+	# Stop if none of them exist. df with no mount points would list every disk
+	#   - Testing: --disk-mount-points /nope /nope2 (two WARNINGs, nothing else)
+	if [ -z "$existing_mount_points" ]; then
+		return
+	fi
+
+	# $existing_mount_points needs to be left without quotes around it so bash will
 	# split them into each mount point for df
 	# --output=pcent,target (only the percent with mount point)
 	# tail -n +2 (skip the header line)
-	df --output=pcent,target $DISK_MOUNT_POINTS | tail -n +2 |
+	df --output=pcent,target $existing_mount_points | tail -n +2 |
 	while read -r usage_percent mount_point; do
 		# Removes the % so the number can be compared
 		usage=${usage_percent%\%}
