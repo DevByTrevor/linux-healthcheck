@@ -86,3 +86,44 @@ OK	No errors since last boot
 | 1 | Bad options (the error is printed to stderr) |
 | 2 | At least one check gave a WARNING |
 
+## Fedora in a Hyper-V VM
+
+Only for a Fedora VM on Hyper-V, not a physical server. If the Log Check shows
+these two errors on every boot:
+
+```
+=== Log Check ===
+WARNING	Found 2 errors since last boot
+The errors are:
+Dec 05 14:15:22 fedora kernel: virt/tdx: TDX not supported by the host platform
+Dec 05 14:15:30 fedora virtqemud[900]: Unable to open /dev/kvm: No such file or directory
+```
+
+### `/dev/kvm` error
+
+Fix:
+
+```
+sudo systemctl disable --now virtqemud.service virtqemud.socket virtqemud-ro.socket virtqemud-admin.socket
+```
+
+Undo:
+
+```
+sudo systemctl enable --now virtqemud.socket virtqemud-ro.socket virtqemud-admin.socket virtqemud.service
+```
+
+### TDX error
+
+Fix (then reboot):
+
+```
+sudo grubby --update-kernel=ALL --args="initcall_blacklist=tdx_enable"
+```
+
+Undo (then reboot):
+
+```
+sudo grubby --update-kernel=ALL --remove-args="initcall_blacklist=tdx_enable"
+```
+
