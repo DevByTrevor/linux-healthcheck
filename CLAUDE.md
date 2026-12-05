@@ -57,8 +57,9 @@ course, Assignment 1.
   disks or the journal, and confirm the output and exit code (`echo $?`):
     - no options (defaults, usage shown at top). Services are `crond sshd` on
       Fedora and `cron ssh` on Ubuntu. Disks are `/ /boot /home` on Fedora
-      (`/home` is its own mount) and `/ /boot` on Ubuntu. Exits 2 if the journal has errors since
-      boot (varies by boot, on either VM); that's expected.
+      (`/home` is its own mount) and `/ /boot` on Ubuntu. Exits 2 if the
+      journal has errors since boot (varies by boot, on either VM); that's
+      expected.
     - `--help` (usage only, exit 0)
     - `--is-crontab` (no usage block)
     - `--disk-threshold 1` (every disk should WARN, exit 2)
@@ -70,9 +71,10 @@ course, Assignment 1.
       `--disk-threshold --services sshd`, `--services` with no names,
       `--disk-mount-points` with no paths, `--bogus` (each must print an
       error to stderr and exit 1)
-- To check exit 0, run with no options. Whether the journal has errors since boot changes from boot to boot, so check
-  first. If it has errors, put a fake `journalctl` that prints nothing first on
-  PATH (in `/tmp`, without sudo) and delete it afterwards. Don't clear the real journal.
+- To check exit 0, run with no options. Whether the journal has errors since
+  boot changes from boot to boot, so check first. If it has errors, put a fake
+  `journalctl` that prints nothing first on PATH (in `/tmp`, without sudo) and
+  delete it afterwards. Don't clear the real journal.
 
 ## Rules
 - One feature per commit. Don't commit or push unless I ask.
