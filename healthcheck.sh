@@ -211,6 +211,17 @@ check_disk() {
 check_logs() {
 	echo "=== Log Check ==="
 
+	# Warn if this user can't read the whole journal. Only root and users in the
+	# wheel, adm or systemd-journal groups can see system errors. Anyone else only
+	# sees their own logs, so the check below could say OK when there are errors.
+	# $EUID is 0 for root. id -nG lists the user's groups, -w matches whole words.
+	#   - Testing: cp healthcheck.sh /tmp/hc.sh, then
+	#     "sudo -u nobody bash /tmp/hc.sh" (WARNING), "sudo bash /tmp/hc.sh" (no WARNING)
+	if [ "$EUID" -ne 0 ] && ! id -nG | grep -qwE "wheel|adm|systemd-journal"; then
+		echo "WARNING	Not run as root, errors from the system may be hidden"
+		WARNING_FOUND=true
+	fi
+
 	# Count errors, json output was used because it's one line per entry
 	error_count=$(journalctl -p err -o json -b | wc -l)
 
