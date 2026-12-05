@@ -1,34 +1,80 @@
-This is my plan for assignment 1:
- 
-services
-- check services are running
-- add multiple services to a variable
-- add ok or warning status beside service name.
-    - ok would be running
-    - warning would be not running
-- command systemctl to check services. 
-  - option to see if it is active is-active
- 
-disk
-  - check disk usage for all disks
-  - show the percentage of how full it is, show status Ok, warning if it exceeds the set percent
-  - Set percent number with a variable and allow to run with option
-  - use command "df"
-  - maybe use "mount" command to see what disks are mounted.
- 
-logs
-  - errors
-  - maybe since last boot
-  - using journalctl command
-     - journalctl has a -b option (only since last boot)
-        - can maybe use -p err  to display errors only
-  - can pipe into wc -l   to count lines to know to display two different messages
- 
-Displaying:
-Display all output when the command is run, but filtered and have headers for each
-Example of an option, maybe to override the default variable: ./healthcheck.sh 50
-Normal run would use defaults ./healthcheck.sh
- 
-Extra:
-- Could maybe add green for ok and yellow for warnings to make it easier to see.
+# healthcheck.sh
+
+A Bash health check for Fedora that also works on Ubuntu. Written for the
+Linux Administration course, Assignment 1.
+
+It does three checks and prints `OK` or `WARNING` for each result:
+
+1. **Services:** checks that each service is running (default: `crond sshd`).
+2. **Disks:** warns when a disk is fuller than the threshold (default: 50%)
+   or a mount point doesn't exist (default mount points: `/ /boot`).
+3. **Logs:** counts errors in the journal since the last boot and lists them.
+
+## Usage
+
+```
+sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]
+```
+
+| Option | What it does |
+|---|---|
+| `--disk-threshold PERCENT` | Warn when a disk is fuller than this, 0 to 100 (default: 50) |
+| `--disk-mount-points PATH...` | Mount points to check (default: `/ /boot`) |
+| `--services NAME...` | Services to check (default: `crond sshd`) |
+| `--is-crontab` | Hide the usage help, for cleaner cron logs |
+| `--help` | Show the usage help and exit |
+
+Examples:
+
+```
+sudo ./healthcheck.sh
+sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd crond
+```
+
+Run it with `sudo`. Without root (or the `wheel`, `adm` or `systemd-journal`
+group) the journal hides system errors, and the script warns about that.
+
+### Ubuntu
+
+Ubuntu names the services differently, so run it with:
+
+```
+sudo ./healthcheck.sh --services cron ssh
+```
+
+### Running it from cron
+
+Add it to root's crontab with `sudo crontab -e`. A normal user's crontab can't
+write to `/var/log`. On Ubuntu, add `--services cron ssh` to the line.
+
+```
+0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1
+```
+
+### Example output
+
+From `sudo ./healthcheck.sh --is-crontab` on a system with no problems:
+
+```
+Health Check on Fri 04 Dec 2026 09:47:59 PM AST
+
+=== Services Check ===
+OK	crond is running
+OK	sshd is running
+
+=== Disk Check ===
+OK	/ is at 6%
+OK	/boot is at 30%
+
+=== Log Check ===
+OK	No errors since last boot
+```
+
+### Exit status
+
+| Code | Meaning |
+|---|---|
+| 0 | All checks OK |
+| 1 | Bad options (the error is printed to stderr) |
+| 2 | At least one check gave a WARNING |
 
