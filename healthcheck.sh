@@ -76,8 +76,8 @@ while [ $# -gt 0 ]; do
 			exit 0
 			;;
 		*)
-			echo "Error: unknown option $1"
-			show_usage
+			echo "Error: unknown option $1" >&2
+			show_usage >&2
 			exit 1
 			;;
 	esac
