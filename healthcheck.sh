@@ -17,9 +17,16 @@
 
 # Add services you want to check are running
 # Each service is separated by a space, tab or newline
-# These are the Fedora names. Ubuntu calls them cron and ssh, so on Ubuntu
-# run with --services cron ssh (or change this line)
-SERVICES="crond sshd"
+# Fedora calls them crond and sshd, Ubuntu calls them cron and ssh. To make the
+# defaults work on both, /etc/os-release tells us which distro this is: Ubuntu
+# has ID=ubuntu and ID_LIKE=debian, so anything Debian based gets cron ssh and
+# everything else (Fedora, RHEL) gets crond sshd. --services still overrides this.
+#   - Testing: run with no options on Fedora (crond, sshd) and Ubuntu (cron, ssh)
+if grep -qsE '^(ID|ID_LIKE)=.*debian' /etc/os-release; then
+	SERVICES="cron ssh"
+else
+	SERVICES="crond sshd"
+fi
 
 # Add disk threshold number up to what is ok for the disk usage percent
 DISK_THRESHOLD=50
@@ -41,13 +48,12 @@ WARNING_FOUND=false
 show_usage() {
 	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]"
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd crond"
-	echo "Ubuntu example: sudo ./healthcheck.sh --services cron ssh"
 	# Root's crontab is needed: a normal user can't write to /var/log, and the
 	# journal may not show every error without root, but admin users can see journals.
 	echo "Crontab example (add with sudo crontab -e): 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
 	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this, 0 to 100 (default: 50)"
 	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /boot)"
-	echo "  --services NAME...		services to check are running (default: crond sshd)"
+	echo "  --services NAME...		services to check are running (default: crond sshd, Ubuntu: cron ssh)"
 	echo "  --is-crontab			cleaner output for cron logs (no usage help)"
 	echo "  --help			show this usage information"
 	echo "Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING"
@@ -141,8 +147,8 @@ check_services() {
 
 	# Check each set service and report if it's running or not.
 	#   - Testing:
-	#     "sudo systemctl stop crond" then run script.
-	#     "sudo systemctl start crond" then run script.
+	#     "sudo systemctl stop crond" then run script (cron on Ubuntu).
+	#     "sudo systemctl start crond" then run script (cron on Ubuntu).
 	#
 	# If it's not running, systemd's LoadState tells us if the service exists.
 	# "not-found" means there is no such service, like a typo, or a name from
