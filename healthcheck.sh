@@ -17,6 +17,8 @@
 
 # Add services you want to check are running
 # Each service is separated by a space, tab or newline
+# These are the Fedora names. Ubuntu calls them cron and ssh, so on Ubuntu
+# run with --services cron ssh (or change this line)
 SERVICES="crond sshd"
 
 # Add disk threshold number up to what is ok for the disk usage percent
@@ -39,6 +41,7 @@ WARNING_FOUND=false
 show_usage() {
 	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]"
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd crond"
+	echo "Ubuntu example: sudo ./healthcheck.sh --services cron ssh"
 	# Root's crontab is needed: a normal user can't write to /var/log, and the
 	# journal may not show every error without root, but admin users can see journals.
 	echo "Crontab example (add with sudo crontab -e): 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
