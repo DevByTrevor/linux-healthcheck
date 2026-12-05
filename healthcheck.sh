@@ -38,7 +38,7 @@ show_usage() {
 	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]"
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /home --services sshd crond"
 	echo "Crontab example: 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
-	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this (default: 50)"
+	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this, 0 to 100 (default: 50)"
 	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /home /boot)"
 	echo "  --services NAME...		services to check are running (default: sshd crond)"
 	echo "  --is-crontab			cleaner output for cron logs (no usage help)"
@@ -101,6 +101,15 @@ done
 # Validate disk threshold is only digits
 if ! [[ "$DISK_THRESHOLD" =~ ^[0-9]+$ ]]; then
 	echo "Error: --disk-threshold needs a whole number" >&2
+	show_usage >&2
+	exit 1
+fi
+
+# Validate disk threshold is 0 to 100. A disk can't be more than 100% full,
+# so a bigger number would mean the disk check never warns.
+#   - Testing: --disk-threshold 150 (error), --disk-threshold 100 (runs)
+if [ "$DISK_THRESHOLD" -gt 100 ]; then
+	echo "Error: --disk-threshold must be from 0 to 100" >&2
 	show_usage >&2
 	exit 1
 fi
