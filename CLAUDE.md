@@ -51,8 +51,9 @@ course, Assignment 1.
 
 ## Checking changes
 - Lint on Fedora: `ssh trevor@fedora 'cd ~/dev/linux-healthcheck && shellcheck healthcheck.sh'`
-  The only accepted warning is SC2086 on the intentional word splitting above
-  (currently the `df ... $existing_mount_points` line).
+  It should print nothing. The intentional word splitting in the `df ...
+  $existing_mount_points` line is silenced by a `# shellcheck disable=SC2086`
+  above the `while` loop in `check_disk`. Don't remove it or widen it.
 - Then run these on Fedora, and on Ubuntu for anything that touches services,
   disks or the journal, and confirm the output and exit code (`echo $?`):
     - no options (defaults, usage shown at top). Services are `crond sshd` on

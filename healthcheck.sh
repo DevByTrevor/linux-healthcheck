@@ -207,6 +207,10 @@ check_disk() {
 	# into the while loop. A pipe runs the loop in a separate copy of the shell,
 	# so WARNING_FOUND=true inside it would be lost when the loop ends.
 	#   - Testing: --disk-threshold 1, then "echo $?" should print 2
+	# The disable line below stops shellcheck warning about the unquoted
+	# $existing_mount_points in the df at the bottom. It has to go above the
+	# while because shellcheck counts the whole loop as one command.
+	# shellcheck disable=SC2086
 	while read -r usage_percent mount_point; do
 		# Removes the % so the number can be compared
 		usage=${usage_percent%\%}
