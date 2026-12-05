@@ -54,7 +54,7 @@ WARNING_FOUND=false
 # Print how to run the script
 show_usage() {
 	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]"
-	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd crond"
+	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd"
 	# Root's crontab is needed: a normal user can't write to /var/log, and the
 	# journal may not show every error without root, but admin users can see journals.
 	echo "Crontab example (add with sudo crontab -e): 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
