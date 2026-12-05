@@ -140,8 +140,8 @@ check_services() {
 	echo "=== Services Check ==="
 
 	# Check each set service and report if it's running or not.
-	#   - Testing: 
-	#     "sudo systemctl stop crond" then run script. 
+	#   - Testing:
+	#     "sudo systemctl stop crond" then run script.
 	#     "sudo systemctl start crond" then run script.
 	#
 	# If it's not running, systemd's LoadState tells us if the service exists.
