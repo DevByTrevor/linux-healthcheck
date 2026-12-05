@@ -140,9 +140,18 @@ check_services() {
 	#   - Testing: 
 	#     "sudo systemctl stop crond" then run script. 
 	#     "sudo systemctl start crond" then run script.
+	#
+	# If it's not running, systemd's LoadState tells us if the service exists.
+	# "not-found" means there is no such service, like a typo, or a name from
+	# another distro (Ubuntu calls crond "cron"). Saying "not found" instead of
+	# "not running" saves looking for a service that was never there.
+	#   - Testing: --services sshd nosuchservice (nosuchservice was not found)
 	for service in $SERVICES; do
 		if systemctl is-active --quiet "$service"; then
 			echo "OK	$service is running"
+		elif [ "$(systemctl show -p LoadState --value "$service")" = "not-found" ]; then
+			echo "WARNING	$service was not found"
+			WARNING_FOUND=true
 		else
 			echo "WARNING	$service is not running"
 			WARNING_FOUND=true
