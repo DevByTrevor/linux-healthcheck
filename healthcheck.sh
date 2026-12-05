@@ -9,6 +9,8 @@
 #
 #  Usage: sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]
 #
+#  Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING
+#
 #  Author: Trevor
 #  Course: Linux Administration
 #  Assignment: 1
@@ -27,6 +29,10 @@ DISK_MOUNT_POINTS="/ /home /boot"
 # true when using option --is-crontab. Hides the usage help
 IS_CRONTAB=false
 
+# Set to true by any check that prints a WARNING, so the script can exit with 2
+# at the end. This lets cron or another script tell a bad run from a good one.
+WARNING_FOUND=false
+
 # Print how to run the script
 show_usage() {
 	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]"
@@ -37,6 +43,7 @@ show_usage() {
 	echo "  --services NAME...		services to check are running (default: sshd crond)"
 	echo "  --is-crontab			cleaner output for cron logs (no usage help)"
 	echo "  --help			show this usage information"
+	echo "Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING"
 }
 
 # Read options from the command line
@@ -117,6 +124,7 @@ check_services() {
 			echo "OK	$service is running"
 		else
 			echo "WARNING	$service is not running"
+			WARNING_FOUND=true
 		fi
 	done
 }
@@ -135,6 +143,7 @@ check_disk() {
 			existing_mount_points="$existing_mount_points $mount_point"
 		else
 			echo "WARNING	$mount_point does not exist"
+			WARNING_FOUND=true
 		fi
 	done
 
@@ -148,17 +157,21 @@ check_disk() {
 	# split them into each mount point for df
 	# --output=pcent,target (only the percent with mount point)
 	# tail -n +2 (skip the header line)
-	df --output=pcent,target $existing_mount_points | tail -n +2 |
+	# The df output is fed in at the bottom with < <(...) instead of piping it
+	# into the while loop. A pipe runs the loop in a separate copy of the shell,
+	# so WARNING_FOUND=true inside it would be lost when the loop ends.
+	#   - Testing: --disk-threshold 1, then "echo $?" should print 2
 	while read -r usage_percent mount_point; do
 		# Removes the % so the number can be compared
 		usage=${usage_percent%\%}
 
 		if [ "$usage" -gt "$DISK_THRESHOLD" ]; then
 			echo "WARNING	$mount_point is at $usage_percent"
+			WARNING_FOUND=true
 		else
 			echo "OK	$mount_point is at $usage_percent"
 		fi
-	done
+	done < <(df --output=pcent,target $existing_mount_points | tail -n +2)
 }
 
 # Task 3: Look for errors in the system log
@@ -172,6 +185,7 @@ check_logs() {
 		echo "OK	No errors since last boot"
 	else
 		echo "WARNING	Found $error_count errors since last boot"
+		WARNING_FOUND=true
 		echo "The errors are:"
 		# -p err (priority is set to errors)
 		# -b (only display since last boot)
@@ -195,4 +209,11 @@ echo
 check_disk
 echo
 check_logs
+
+# Exit with 2 if any check printed a WARNING, 0 if everything was OK
+#   - Testing: run the script, then "echo $?"
+if [ "$WARNING_FOUND" = true ]; then
+	exit 2
+fi
+exit 0
 
