@@ -66,6 +66,48 @@ show_usage() {
 	echo "Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING"
 }
 
+# The validate_* functions check one setting each. On a bad value they print
+# the error to stderr and return 1 instead of exiting, so the caller decides
+# what happens next: the command line shows the usage and exits with 1.
+# Keeping the rules in one place means every way of setting a value is
+# checked the same way.
+
+# Validate the disk threshold is a whole number from 0 to 100
+#   - Testing: --disk-threshold abc (error), --disk-threshold 150 (error)
+validate_disk_threshold() {
+	# Only digits, so it can be compared as a number
+	if ! [[ "$1" =~ ^[0-9]+$ ]]; then
+		echo "Error: --disk-threshold needs a whole number" >&2
+		return 1
+	fi
+
+	# A disk can't be more than 100% full, so a bigger number would mean
+	# the disk check never warns.
+	#   - Testing: --disk-threshold 100 (runs)
+	if [ "$1" -gt 100 ]; then
+		echo "Error: --disk-threshold must be from 0 to 100" >&2
+		return 1
+	fi
+}
+
+# Validate at least one service name was given
+#   - Testing: --services with no names (error)
+validate_services() {
+	if [ -z "$1" ]; then
+		echo "Error: --services needs at least one service name" >&2
+		return 1
+	fi
+}
+
+# Validate at least one mount point was given
+#   - Testing: --disk-mount-points with no paths (error)
+validate_disk_mount_points() {
+	if [ -z "$1" ]; then
+		echo "Error: --disk-mount-points needs at least one mount point" >&2
+		return 1
+	fi
+}
+
 # Read options from the command line
 # $1 is always current value
 # shift will remove that value making the new one $1
@@ -118,32 +160,11 @@ while [ $# -gt 0 ]; do
 	esac
 done
 
-# Validate disk threshold is only digits
-if ! [[ "$DISK_THRESHOLD" =~ ^[0-9]+$ ]]; then
-	echo "Error: --disk-threshold needs a whole number" >&2
-	show_usage >&2
-	exit 1
-fi
-
-# Validate disk threshold is 0 to 100. A disk can't be more than 100% full,
-# so a bigger number would mean the disk check never warns.
-#   - Testing: --disk-threshold 150 (error), --disk-threshold 100 (runs)
-if [ "$DISK_THRESHOLD" -gt 100 ]; then
-	echo "Error: --disk-threshold must be from 0 to 100" >&2
-	show_usage >&2
-	exit 1
-fi
-
-# Validate --services has a value set with it
-if [ -z "$SERVICES" ]; then
-	echo "Error: --services needs at least one service name" >&2
-	show_usage >&2
-	exit 1
-fi
-
-# Validate --disk-mount-points has a value set with it
-if [ -z "$DISK_MOUNT_POINTS" ]; then
-	echo "Error: --disk-mount-points needs at least one mount point" >&2
+# Validate the settings from the command line. The || chain stops at the
+# first bad value, so only one error is printed, then the usage and exit 1.
+if ! validate_disk_threshold "$DISK_THRESHOLD" ||
+	! validate_services "$SERVICES" ||
+	! validate_disk_mount_points "$DISK_MOUNT_POINTS"; then
 	show_usage >&2
 	exit 1
 fi
