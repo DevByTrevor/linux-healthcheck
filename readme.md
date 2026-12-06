@@ -163,9 +163,63 @@ OK	No errors since last boot
 
 | Code | Meaning |
 |---|---|
-| 0 | All checks OK, or `q` was picked in the menu |
-| 1 | Bad options (the error is printed to stderr) |
-| 2 | At least one check gave a WARNING |
+| 0 | All checks OK, or nothing was checked (`--help`, or `q` in the menu) |
+| 1 | Bad options: the command is wrong (the error is printed to stderr) |
+| 2 | At least one check gave a WARNING: the machine needs a look |
+
+People read the `OK` and `WARNING` lines, but cron, other scripts and
+monitoring tools only look at the exit code. Codes 1 and 2 are kept apart
+so a typo in your crontab doesn't look like a full disk.
+
+See the code of the last run with `echo $?`:
+
+```
+sudo ./healthcheck.sh --is-crontab; echo $?
+```
+
+Mail root only when something is wrong. Use this line in root's crontab in
+place of the one under "Running it from cron". It still writes every run 
+to the log, and the mail says whether the code was 1 or 2:
+
+```
+0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1 || echo "healthcheck exited with $? on $(hostname), see /var/log/healthcheck.log" | mail -s "healthcheck problem" root
+```
+
+This needs the `mail` command, which neither distro installs by default, and
+`postfix` to deliver it. Read root's mail on the machine with
+`sudo mail -u root` (plain `sudo mail` opens your own mailbox on Fedora).
+
+The install steps below are for a test VM.
+
+On Ubuntu, `bsd-mailx` is the small one. It installs `postfix` too; when asked,
+pick "Local only":
+
+```
+sudo apt install bsd-mailx
+```
+
+On Fedora, install both:
+
+```
+sudo dnf install s-nail postfix
+```
+
+Then start postfix:
+
+```
+sudo systemctl enable --now postfix
+```
+
+React to each code in your own script:
+
+```
+output=$(sudo ./healthcheck.sh --is-crontab 2>&1)
+case $? in
+	0) echo "All good" ;;
+	1) echo "Fix the options, the checks didn't run" ;;
+	2) echo "Something needs attention:"; echo "$output" | grep WARNING ;;
+esac
+```
 
 ## Fedora in a Hyper-V VM
 
