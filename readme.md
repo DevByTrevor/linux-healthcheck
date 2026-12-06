@@ -20,9 +20,9 @@ It does three checks and prints `OK` or `WARNING` for each result:
 
 ## How it was made
 
-I started this the way most of us start: SSH'd into a Fedora VM, opening the
-script in vim, running it, seeing what broke, and fixing it and write a new
-feature. Over two days that was about 110 trips into vim, about 110 runs, and
+I started this the way most of us start: SSH'd into a Fedora VM, I created the
+script in vim, wrote some code and ran it. Then I added a new feature and ran it
+again, and if it broke, I fixed it and kept going. Over two days that was about 110 trips into vim, about 110 runs, and
 around 50 small commits pushed to GitHub (yes, I had AI total up my fedora
 command line history), one change at a time (service check, then OK/WARNING
 messages, then disk usage, then the journal, then options).
