@@ -266,6 +266,22 @@ fi
 if [ "$IS_MENU" = true ] && [ "$IS_CRONTAB" = false ]; then
 	if [ -t 0 ]; then
 		show_menu
+
+		# Print the command line that gives the same settings without the menu,
+		# so it can be run again or pasted into a crontab (add --is-crontab).
+		# All three settings are printed, not only the changed ones, because
+		# the defaults are different on Fedora and Ubuntu.
+		#   - Testing: --menu, change each setting, then r (Command: line
+		#     matches the menu), then run that line and get the same results
+		# It starts with sudo only if this run used sudo, so the line repeats
+		# the run as it was started. sudo sets $SUDO_USER and makes $EUID 0.
+		#   - Testing: --menu then r (no sudo), sudo bash ./healthcheck.sh
+		#     --menu then r (starts with sudo)
+		sudo_prefix=""
+		if [ "$EUID" -eq 0 ] && [ -n "$SUDO_USER" ]; then
+			sudo_prefix="sudo "
+		fi
+		echo "Command: ${sudo_prefix}$0 --disk-threshold $DISK_THRESHOLD --disk-mount-points ${DISK_MOUNT_POINTS# } --services ${SERVICES# }"
 		echo
 	else
 		echo "Note: --menu needs a terminal, running the checks without it" >&2

@@ -108,7 +108,16 @@ Choose:
 ```
 
 Pick 1 to 3 to change a setting (Enter keeps the current value), `r` to run
-the checks with them, or `q` to quit without running. Over ssh, use `ssh -t` so
+the checks with them, or `q` to quit without running. Before the checks run,
+`r` prints the command line that gives the same settings without the menu,
+ready to run again or to put in a crontab with `--is-crontab`. It starts with
+`sudo` only if the menu was run with `sudo`:
+
+```
+Command: sudo ./healthcheck.sh --disk-threshold 80 --disk-mount-points / /boot /home --services sshd
+```
+
+Over ssh, use `ssh -t` so
 the script gets a terminal to read from. Without one, or with `--is-crontab`,
 the menu is skipped and the checks run as normal.
 
