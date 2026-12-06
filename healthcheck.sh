@@ -7,7 +7,7 @@
 #  2. Checks disks to make sure they are below threshold
 #  3. Checks logs for errors since last boot
 #
-#  Usage: sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]
+#  Usage: sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--menu] [--is-crontab] [--help]
 #
 #  Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING
 #
@@ -47,13 +47,17 @@ fi
 # true when using option --is-crontab. Hides the usage help
 IS_CRONTAB=false
 
+# true when using option --menu. Shows a menu to change the settings before
+# the checks run
+IS_MENU=false
+
 # Set to true by any check that prints a WARNING, so the script can exit with 2
 # at the end. This lets cron or another script tell a bad run from a good one.
 WARNING_FOUND=false
 
 # Print how to run the script
 show_usage() {
-	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]"
+	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--menu] [--is-crontab] [--help]"
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd"
 	# Root's crontab is needed: a normal user can't write to /var/log, and the
 	# journal may not show every error without root, but admin users can see journals.
@@ -61,7 +65,8 @@ show_usage() {
 	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this, 0 to 100 (default: 50)"
 	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /boot, and /home if it's mounted separately)"
 	echo "  --services NAME...		services to check are running (default: crond sshd, Ubuntu: cron ssh)"
-	echo "  --is-crontab			cleaner output for cron logs (no usage help)"
+	echo "  --menu			change the settings from a menu, then run the checks (needs a terminal)"
+	echo "  --is-crontab			cleaner output for cron logs (no usage help, no menu)"
 	echo "  --help			show this usage information"
 	echo "Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING"
 }
@@ -108,6 +113,84 @@ validate_disk_mount_points() {
 	fi
 }
 
+# Ask a question and put the reply in $answer.
+# read -a splits the reply into words and "${words[*]}" joins them back with
+# single spaces, so extra spaces typed by accident don't matter.
+# If the input ends (Ctrl+D) there is nothing more to read, so it exits with 0
+# like q does. Without this the menu would keep asking forever.
+#   - Testing: --menu, then Ctrl+D at "Choose:" (exits, "echo $?" prints 0)
+ask() {
+	local words
+	if ! read -r -a words -p "$1"; then
+		echo
+		exit 0
+	fi
+	answer="${words[*]}"
+}
+
+# Show a menu to change the settings, used by --menu.
+# The values from the command line (or the defaults) are the starting values,
+# so --menu --services sshd starts with sshd.
+# Pressing Enter without typing anything keeps the current value.
+# A new disk threshold is checked by validate_disk_threshold, the same as on
+# the command line, but a bad value asks again instead of exiting.
+# r returns, so the checks run as normal and exit with 0 or 2 as usual.
+# q exits with 0: nothing went wrong, the checks just weren't run (like --help).
+#   - Testing: --menu, change each setting, then r (the checks use the new values)
+#   - Testing: --menu, then q (no checks run, "echo $?" prints 0)
+#   - Testing: --menu, 1, then abc and 150 (error, asks again), then 80
+show_menu() {
+	while true; do
+		echo "=== Health Check Menu ==="
+		# The ${SERVICES# } removes the space the option parser leaves at the front
+		echo "1) Disk threshold:  $DISK_THRESHOLD"
+		echo "2) Services:        ${SERVICES# }"
+		echo "3) Mount points:    ${DISK_MOUNT_POINTS# }"
+		echo "r) Run checks"
+		echo "q) Quit"
+		ask "Choose: "
+
+		case "$answer" in
+			1)
+				# Ask again until the value is good or Enter is pressed
+				while true; do
+					ask "Disk threshold, 0 to 100 (Enter keeps $DISK_THRESHOLD): "
+					if [ -z "$answer" ]; then
+						break
+					elif validate_disk_threshold "$answer"; then
+						DISK_THRESHOLD="$answer"
+						break
+					fi
+				done
+				;;
+			2)
+				# Enter keeps the current services, so the value is never empty
+				ask "Services, separated by spaces (Enter keeps the current ones): "
+				if [ -n "$answer" ]; then
+					SERVICES="$answer"
+				fi
+				;;
+			3)
+				# Enter keeps the current mount points, so the value is never empty
+				ask "Mount points, separated by spaces (Enter keeps the current ones): "
+				if [ -n "$answer" ]; then
+					DISK_MOUNT_POINTS="$answer"
+				fi
+				;;
+			r | R)
+				return
+				;;
+			q | Q)
+				exit 0
+				;;
+			*)
+				echo "Error: unknown choice $answer" >&2
+				;;
+		esac
+		echo
+	done
+}
+
 # Read options from the command line
 # $1 is always current value
 # shift will remove that value making the new one $1
@@ -144,6 +227,10 @@ while [ $# -gt 0 ]; do
 				shift
 			done
 			;;
+		--menu)
+			IS_MENU=true
+			shift
+			;;
 		--is-crontab)
 			IS_CRONTAB=true
 			shift
@@ -167,6 +254,22 @@ if ! validate_disk_threshold "$DISK_THRESHOLD" ||
 	! validate_disk_mount_points "$DISK_MOUNT_POINTS"; then
 	show_usage >&2
 	exit 1
+fi
+
+# Show the menu if --menu was given, but never from cron. --is-crontab skips it,
+# and so does having no terminal to type in: [ -t 0 ] is false when standard
+# input isn't a keyboard, like under cron or ssh without -t. That way a crontab
+# line with --menu by mistake still runs the checks instead of waiting for
+# input that never comes. The note says why the menu didn't show.
+#   - Testing: --menu --is-crontab (no menu, checks run)
+#   - Testing: --menu < /dev/null (note on stderr, no menu, checks run)
+if [ "$IS_MENU" = true ] && [ "$IS_CRONTAB" = false ]; then
+	if [ -t 0 ]; then
+		show_menu
+		echo
+	else
+		echo "Note: --menu needs a terminal, running the checks without it" >&2
+	fi
 fi
 
 # Task 1: Check that services are running

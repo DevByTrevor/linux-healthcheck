@@ -68,6 +68,15 @@ course, Assignment 1.
     - `--services sshd nosuchservice` (one OK, one WARNING, exit 2)
     - `--disk-mount-points / /nope` (/ OK, `WARNING /nope does not exist`, exit 2)
     - `--disk-mount-points /nope /nope2` (two WARNINGs only, no full `df` list)
+    - `--menu` needs a terminal: use `ssh -t` and type the keys. To script
+      it, run it under Python's `pty` module (`script` isn't installed on
+      Fedora; Ubuntu has it, but don't install it). Check: changing 1, 2
+      and 3 then `r` runs with the new values (exit 0 or 2); `q` runs no
+      checks (exit 0); threshold `abc` or `150` prints the error and asks
+      again; Enter keeps a value; an unknown choice prints an error.
+    - `--menu --disk-threshold 80` (menu starts at 80)
+    - `--menu --is-crontab` (no menu, checks run)
+    - `--menu < /dev/null` (no terminal: note on stderr, no menu, checks run)
     - bad input: `--disk-threshold abc`, `--disk-threshold 150`,
       `--disk-threshold --services sshd`, `--services` with no names,
       `--disk-mount-points` with no paths, `--bogus` (each must print an

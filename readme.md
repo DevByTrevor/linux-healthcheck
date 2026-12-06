@@ -65,7 +65,7 @@ something to build on, and it followed the way I had already laid things out.
 ## Usage
 
 ```
-sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--is-crontab] [--help]
+sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--menu] [--is-crontab] [--help]
 ```
 
 | Option | What it does |
@@ -73,7 +73,8 @@ sudo ./healthcheck.sh [--disk-threshold PERCENT] [--disk-mount-points PATH...] [
 | `--disk-threshold PERCENT` | Warn when a disk is fuller than this, 0 to 100 (default: 50) |
 | `--disk-mount-points PATH...` | Mount points to check (default: `/ /boot`, plus `/home` if mounted separately) |
 | `--services NAME...` | Services to check (default: `crond sshd`, Ubuntu: `cron ssh`) |
-| `--is-crontab` | Hide the usage help, for cleaner cron logs |
+| `--menu` | Change the settings from a menu, then run the checks (needs a terminal) |
+| `--is-crontab` | Hide the usage help and skip the menu, for cleaner cron logs |
 | `--help` | Show the usage help and exit |
 
 Examples:
@@ -89,6 +90,27 @@ Set the threshold, mount points and services:
 ```
 sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd
 ```
+
+Pick the settings from a menu. Options given with it are the starting values:
+
+```
+sudo ./healthcheck.sh --menu
+```
+
+```
+=== Health Check Menu ===
+1) Disk threshold:  50
+2) Services:        crond sshd
+3) Mount points:    / /boot /home
+r) Run checks
+q) Quit
+Choose:
+```
+
+Pick 1 to 3 to change a setting (Enter keeps the current value), `r` to run
+the checks with them, or `q` to quit without running. Over ssh, use `ssh -t` so
+the script gets a terminal to read from. Without one, or with `--is-crontab`,
+the menu is skipped and the checks run as normal.
 
 Run it with `sudo`. Without root (or the `wheel`, `adm` or `systemd-journal`
 group) the journal hides system errors, and the script warns about that.
@@ -132,7 +154,7 @@ OK	No errors since last boot
 
 | Code | Meaning |
 |---|---|
-| 0 | All checks OK |
+| 0 | All checks OK, or `q` was picked in the menu |
 | 1 | Bad options (the error is printed to stderr) |
 | 2 | At least one check gave a WARNING |
 
