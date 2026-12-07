@@ -55,6 +55,30 @@ IS_MENU=false
 # at the end. This lets cron or another script tell a bad run from a good one.
 WARNING_FOUND=false
 
+# Colors for the labels: green OK, yellow WARNING and red Error, so problems
+# stand out on the screen. They're only used when the output goes to a
+# terminal: [ -t 1 ] is true when standard output is the screen, [ -t 2 ] when
+# standard error is. Cron writes to a log file, so the log keeps the plain
+# OK<TAB>message lines without color codes (they would show up as ^[[32m).
+# stderr has its own reset because it can be a terminal when stdout isn't,
+# like --bogus > out.txt.
+# \e[32m is green, 33 yellow, 31 red, and \e[0m goes back to normal.
+#   - Testing: ssh -t (colors), then without -t or with "| cat" (no colors)
+COLOR_OK=""
+COLOR_WARNING=""
+COLOR_RESET=""
+COLOR_ERROR=""
+COLOR_ERROR_RESET=""
+if [ -t 1 ]; then
+	COLOR_OK=$'\e[32m'
+	COLOR_WARNING=$'\e[33m'
+	COLOR_RESET=$'\e[0m'
+fi
+if [ -t 2 ]; then
+	COLOR_ERROR=$'\e[31m'
+	COLOR_ERROR_RESET=$'\e[0m'
+fi
+
 # Print how to run the script
 show_usage() {
 	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--menu] [--is-crontab] [--help]"
@@ -82,7 +106,7 @@ show_usage() {
 validate_disk_threshold() {
 	# Only digits, so it can be compared as a number
 	if ! [[ "$1" =~ ^[0-9]+$ ]]; then
-		echo "Error: --disk-threshold needs a whole number" >&2
+		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-threshold needs a whole number" >&2
 		return 1
 	fi
 
@@ -90,7 +114,7 @@ validate_disk_threshold() {
 	# the disk check never warns.
 	#   - Testing: --disk-threshold 100 (runs)
 	if [ "$1" -gt 100 ]; then
-		echo "Error: --disk-threshold must be from 0 to 100" >&2
+		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-threshold must be from 0 to 100" >&2
 		return 1
 	fi
 }
@@ -99,7 +123,7 @@ validate_disk_threshold() {
 #   - Testing: --services with no names (error)
 validate_services() {
 	if [ -z "$1" ]; then
-		echo "Error: --services needs at least one service name" >&2
+		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --services needs at least one service name" >&2
 		return 1
 	fi
 }
@@ -108,7 +132,7 @@ validate_services() {
 #   - Testing: --disk-mount-points with no paths (error)
 validate_disk_mount_points() {
 	if [ -z "$1" ]; then
-		echo "Error: --disk-mount-points needs at least one mount point" >&2
+		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-mount-points needs at least one mount point" >&2
 		return 1
 	fi
 }
@@ -184,7 +208,7 @@ show_menu() {
 				exit 0
 				;;
 			*)
-				echo "Error: unknown choice $answer" >&2
+				echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} unknown choice $answer" >&2
 				;;
 		esac
 		echo
@@ -211,7 +235,7 @@ while [ $# -gt 0 ]; do
 			# (like --services) is taken as the threshold and the error is confusing.
 			#   - Testing: --disk-threshold --services sshd (error about the threshold)
 			if [ $# -eq 0 ] || [[ "$1" == --* ]]; then
-				echo "Error: --disk-threshold needs a whole number" >&2
+				echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-threshold needs a whole number" >&2
 				show_usage >&2
 				exit 1
 			fi
@@ -240,7 +264,7 @@ while [ $# -gt 0 ]; do
 			exit 0
 			;;
 		*)
-			echo "Error: unknown option $1" >&2
+			echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} unknown option $1" >&2
 			show_usage >&2
 			exit 1
 			;;
@@ -304,12 +328,12 @@ check_services() {
 	#   - Testing: --services sshd nosuchservice (nosuchservice was not found)
 	for service in $SERVICES; do
 		if systemctl is-active --quiet "$service"; then
-			echo "OK	$service is running"
+			echo "${COLOR_OK}OK${COLOR_RESET}	$service is running"
 		elif [ "$(systemctl show -p LoadState --value "$service")" = "not-found" ]; then
-			echo "WARNING	$service was not found"
+			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$service was not found"
 			WARNING_FOUND=true
 		else
-			echo "WARNING	$service is not running"
+			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$service is not running"
 			WARNING_FOUND=true
 		fi
 	done
@@ -328,7 +352,7 @@ check_disk() {
 		if [ -d "$mount_point" ]; then
 			existing_mount_points="$existing_mount_points $mount_point"
 		else
-			echo "WARNING	$mount_point does not exist"
+			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_point does not exist"
 			WARNING_FOUND=true
 		fi
 	done
@@ -356,10 +380,10 @@ check_disk() {
 		usage=${usage_percent%\%}
 
 		if [ "$usage" -gt "$DISK_THRESHOLD" ]; then
-			echo "WARNING	$mount_point is at $usage_percent"
+			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_point is at $usage_percent"
 			WARNING_FOUND=true
 		else
-			echo "OK	$mount_point is at $usage_percent"
+			echo "${COLOR_OK}OK${COLOR_RESET}	$mount_point is at $usage_percent"
 		fi
 	done < <(df --output=pcent,target $existing_mount_points | tail -n +2)
 }
@@ -375,7 +399,7 @@ check_logs() {
 	#   - Testing: cp healthcheck.sh /tmp/hc.sh, then
 	#     "sudo -u nobody bash /tmp/hc.sh" (WARNING), "sudo bash /tmp/hc.sh" (no WARNING)
 	if [ "$EUID" -ne 0 ] && ! id -nG | grep -qwE "wheel|adm|systemd-journal"; then
-		echo "WARNING	Not run as root, errors from the system may be hidden"
+		echo "${COLOR_WARNING}WARNING${COLOR_RESET}	Not run as root, errors from the system may be hidden"
 		WARNING_FOUND=true
 	fi
 
@@ -383,9 +407,9 @@ check_logs() {
 	error_count=$(journalctl -p err -o json -b | wc -l)
 
 	if [ "$error_count" -eq 0 ]; then
-		echo "OK	No errors since last boot"
+		echo "${COLOR_OK}OK${COLOR_RESET}	No errors since last boot"
 	else
-		echo "WARNING	Found $error_count errors since last boot"
+		echo "${COLOR_WARNING}WARNING${COLOR_RESET}	Found $error_count errors since last boot"
 		WARNING_FOUND=true
 		echo "The errors are:"
 		# -p err (priority is set to errors)
