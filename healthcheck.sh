@@ -379,6 +379,16 @@ check_disk() {
 		# Removes the % so the number can be compared
 		usage=${usage_percent%\%}
 
+		# Some mount points aren't real disks, like /proc, and df shows "-"
+		# instead of a percent. "-" can't be compared as a number, so warn
+		# and move on to the next one.
+		#   - Testing: --disk-mount-points /proc (WARNING, no error from [)
+		if ! [[ "$usage" =~ ^[0-9]+$ ]]; then
+			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_point has no disk usage to check"
+			WARNING_FOUND=true
+			continue
+		fi
+
 		if [ "$usage" -gt "$DISK_THRESHOLD" ]; then
 			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_point is at $usage_percent"
 			WARNING_FOUND=true
