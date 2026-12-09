@@ -362,10 +362,13 @@ check_services() {
 	# another distro (Ubuntu calls crond "cron"). Saying "not found" instead of
 	# "not running" saves looking for a service that was never there.
 	#   - Testing: --services sshd nosuchservice (nosuchservice was not found)
+	# The -- tells systemctl that what follows is a name, so a name like -a
+	# isn't read as one of its options.
+	#   - Testing: --services -a (-a was not found)
 	for service in $SERVICES; do
-		if systemctl is-active --quiet "$service"; then
+		if systemctl is-active --quiet -- "$service"; then
 			echo "${COLOR_OK}OK${COLOR_RESET}	$service is running"
-		elif [ "$(systemctl show -p LoadState --value "$service")" = "not-found" ]; then
+		elif [ "$(systemctl show -p LoadState --value -- "$service")" = "not-found" ]; then
 			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$service was not found"
 			WARNING_FOUND=true
 		else
