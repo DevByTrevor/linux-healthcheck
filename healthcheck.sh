@@ -126,18 +126,25 @@ validate_disk_threshold() {
 }
 
 # Validate at least one service name was given
+# -z isn't enough: the option parser adds a space before each name, so
+# --services "" gives " ", which isn't empty but has no names in it, and the
+# check would skip every service and say all is OK. [[:space:]]* matches
+# only spaces, tabs and newlines, so the value must have something else.
 #   - Testing: --services with no names (error)
+#   - Testing: --services "" and --services " " (error)
 validate_services() {
-	if [ -z "$1" ]; then
+	if [[ "$1" =~ ^[[:space:]]*$ ]]; then
 		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --services needs at least one service name" >&2
 		return 1
 	fi
 }
 
 # Validate at least one mount point was given
+# Blank values are errors too, for the same reason as validate_services
 #   - Testing: --disk-mount-points with no paths (error)
+#   - Testing: --disk-mount-points "" and --disk-mount-points " " (error)
 validate_disk_mount_points() {
-	if [ -z "$1" ]; then
+	if [[ "$1" =~ ^[[:space:]]*$ ]]; then
 		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-mount-points needs at least one mount point" >&2
 		return 1
 	fi
