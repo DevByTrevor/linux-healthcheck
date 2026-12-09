@@ -430,8 +430,18 @@ check_logs() {
 		WARNING_FOUND=true
 	fi
 
-	# Count errors, json output was used because it's one line per entry
-	error_count=$(journalctl -p err -o json -b | wc -l)
+	# Get the errors, json output was used because it's one line per entry.
+	# If journalctl fails it prints nothing, which would look like "No
+	# errors", so a failure is a WARNING instead.
+	if ! journal_json=$(journalctl -p err -o json -b); then
+		echo "${COLOR_WARNING}WARNING${COLOR_RESET}	Could not read the journal, errors were not checked"
+		WARNING_FOUND=true
+		return
+	fi
+
+	# Count the lines that have something on them. grep -c . gives 0 when
+	# there are no errors (wc -l would count the one empty line as 1).
+	error_count=$(grep -c . <<< "$journal_json")
 
 	if [ "$error_count" -eq 0 ]; then
 		echo "${COLOR_OK}OK${COLOR_RESET}	No errors since last boot"
