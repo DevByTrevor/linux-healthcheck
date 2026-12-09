@@ -91,6 +91,21 @@ Set the threshold, mount points and services:
 sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd
 ```
 
+`--disk-mount-points` also takes a folder that isn't a mount point, like
+`/etc`. The script checks the disk the folder is on, and shows that disk's
+mount point in brackets after the folder:
+
+```
+sudo ./healthcheck.sh --disk-mount-points /etc
+```
+
+The Disk Check section shows:
+
+```
+=== Disk Check ===
+OK	/etc (on /) is at 6%
+```
+
 Pick the settings from a menu. Options given with it are the starting values:
 
 ```
