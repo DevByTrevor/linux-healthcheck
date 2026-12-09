@@ -122,7 +122,8 @@ q) Quit
 Choose:
 ```
 
-Pick 1 to 3 to change a setting (Enter keeps the current value), `r` to run
+Pick 1 to 3 to change a setting (Enter keeps the current value, and a bad
+value shows the error and asks again), `r` to run
 the checks with them, or `q` to quit without running. Before the checks run,
 `r` prints the command line that gives the same settings without the menu,
 ready to run again or to put in a crontab with `--is-crontab`. It uses `bash`
@@ -139,6 +140,8 @@ the menu is skipped and the checks run as normal.
 
 Run it with `sudo`. Without root (or the `wheel`, `adm` or `systemd-journal`
 group) the journal hides system errors, and the script warns about that.
+If the journal can't be read at all, the Log Check gives a WARNING instead
+of saying there are no errors.
 
 ### Ubuntu
 
