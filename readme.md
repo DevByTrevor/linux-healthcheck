@@ -93,7 +93,7 @@ sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services
 
 `--disk-mount-points` also takes a folder that isn't a mount point, like
 `/etc`. The script checks the disk the folder is on, and shows that disk's
-mount point in brackets after the folder:
+mount point in brackets after the folder (paths cannot have spaces):
 
 ```
 sudo ./healthcheck.sh --disk-mount-points /etc
