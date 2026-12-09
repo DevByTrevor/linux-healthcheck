@@ -113,8 +113,13 @@ validate_disk_threshold() {
 
 	# A disk can't be more than 100% full, so a bigger number would mean
 	# the disk check never warns.
+	# A number with more than 3 digits (not counting leading zeros) is over
+	# 100 anyway, so it's stopped before [ sees it. A very long one is too big
+	# for [ to compare: it prints "integer expected" and the error is skipped,
+	# so the disks could never warn. Leading zeros are still fine, like 007.
 	#   - Testing: --disk-threshold 100 (runs)
-	if [ "$1" -gt 100 ]; then
+	#   - Testing: --disk-threshold 99999999999999999999 (error), 007 (runs)
+	if ! [[ "$1" =~ ^0*[0-9]{1,3}$ ]] || [ "$1" -gt 100 ]; then
 		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-threshold must be from 0 to 100" >&2
 		return 1
 	fi
