@@ -67,6 +67,7 @@ course, Assignment 1.
     - `--services sshd nosuchservice` (one OK, one WARNING, exit 2)
     - `--disk-mount-points / /nope` (/ OK, `WARNING /nope does not exist`, exit 2)
     - `--disk-mount-points /nope /nope2` (two WARNINGs only, no full `df` list)
+    - `--disk-mount-points /etc/passwd` (`WARNING /etc/passwd is not a folder`)
     - `--disk-mount-points / /etc /home/trevor` (`/ is at`, `/etc (on /) is
       at`; on Fedora `/home/trevor (on /home) is at`, on Ubuntu `(on /)`)
     - `--disk-mount-points /proc` (`WARNING /proc has no disk usage to check`)

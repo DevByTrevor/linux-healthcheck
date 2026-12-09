@@ -14,8 +14,8 @@ It does three checks and prints `OK` or `WARNING` for each result:
 1. **Services:** checks that each service is running (default: `crond sshd`,
    or `cron ssh` on Ubuntu).
 2. **Disks:** warns when a disk is fuller than the threshold (default: 50%)
-   or a mount point doesn't exist (default mount points: `/ /boot`, plus
-   `/home` when it's mounted separately, as on Fedora).
+   or a mount point doesn't exist or isn't a folder (default mount points:
+   `/ /boot`, plus `/home` when it's mounted separately, as on Fedora).
 3. **Logs:** counts errors in the journal since the last boot and lists them.
 
 ## How it was made

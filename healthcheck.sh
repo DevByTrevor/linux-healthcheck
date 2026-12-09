@@ -397,8 +397,15 @@ check_disk() {
 		# never gets a WARNING line, so it gets missed in the cron log.
 		#   - Testing: --disk-mount-points / /nope (/ is OK, /nope is a WARNING)
 		#   - Testing: --disk-mount-points /nope /nope2 (two WARNINGs, nothing else)
+		# A file is there but isn't a mount point or folder, so say that
+		# instead of "does not exist" (-e is true for anything that's there).
+		#   - Testing: --disk-mount-points /etc/passwd (is not a folder)
 		if ! [ -d "$disk_mount_point_entered" ]; then
-			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$disk_mount_point_entered does not exist"
+			if [ -e "$disk_mount_point_entered" ]; then
+				echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$disk_mount_point_entered is not a folder"
+			else
+				echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$disk_mount_point_entered does not exist"
+			fi
 			WARNING_FOUND=true
 			continue
 		fi
