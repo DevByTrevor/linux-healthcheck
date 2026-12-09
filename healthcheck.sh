@@ -344,6 +344,8 @@ validate_settings_or_exit() {
 #   - Testing: --menu, change each setting, then r (Command: line
 #     matches the menu), then run that line and get the same results
 print_equivalent_command_line() {
+	local sudo_prefix script_path
+
 	# It starts with sudo only if this run used sudo, so the line repeats
 	# the run as it was started. sudo sets $SUDO_USER and makes $EUID 0.
 	#   - Testing: --menu then r (no sudo), sudo bash ./healthcheck.sh
@@ -387,6 +389,8 @@ run_menu_if_requested() {
 
 # Task 1: Check that services are running
 check_services() {
+	local service
+
 	echo "=== Services Check ==="
 
 	# Check each set service and report if it's running or not.
@@ -415,6 +419,8 @@ check_services() {
 
 # Task 2: Warn about disk over the threshold
 check_disk() {
+	local disk_mount_point_entered usage_percent real_mount_point mount_display_name usage
+
 	echo "=== Disk Check ==="
 
 	# Check each path on its own, so we always know which path a df line is
@@ -484,6 +490,8 @@ check_disk() {
 
 # Task 3: Look for errors in the system log
 check_logs() {
+	local journal_json error_count
+
 	echo "=== Log Check ==="
 
 	# Warn if this user can't read the whole journal. Only root and users in the

@@ -35,6 +35,9 @@ course, Assignment 1.
 - Each task is its own `check_*` function. All code apart from the settings
   is in functions; `main` at the bottom calls them in order, so it reads
   as an outline. New steps get a named function called from `main`.
+- Variables set inside a function are declared `local` on its first line.
+  Declare them before assigning from a command (`local x=$(cmd)` hides the
+  command's exit status). `answer` stays global: it's how `ask` returns.
 - Output lines are `OK<TAB>message` or `WARNING<TAB>message`, under
   `=== Section ===` headers. Keep this format; cron logs are read with it.
   Print them with `report_ok` and `report_warning`, never a bare `echo`.
