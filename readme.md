@@ -124,8 +124,9 @@ Choose:
 
 Pick 1 to 3 to change a setting (Enter keeps the current value, and a bad
 value shows the error and asks again), `r` to run
-the checks with them, or `q` to quit without running. Before the checks run,
-`r` prints the command line that gives the same settings without the menu,
+the checks with them, or `q` to quit without running. Under the
+`Health Check on` title, `r` prints the command line that gives the same
+settings without the menu,
 ready to run again or to put in a crontab with `--is-crontab`. It uses `bash`
 and the script's full path, so it works from any folder even if the script
 isn't executable. It starts with `sudo` only if the menu was run with `sudo`:
@@ -135,8 +136,10 @@ Command: sudo bash /home/username/healthcheck.sh --disk-threshold 80 --disk-moun
 ```
 
 To keep the results, send the output to a file. The menu stays on the
-screen, and the file gets the `Command:` line and the checks. The usage help
-is left out after the menu, since the `Command:` line shows the settings:
+screen, and the file gets the title, the `Command:` line and the checks, in
+that order, so runs added with `>>` keep each `Command:` line with its own
+checks. The usage help is left out after the menu, since the `Command:` line
+shows the settings:
 
 ```
 sudo ./healthcheck.sh --menu > healthcheck.txt

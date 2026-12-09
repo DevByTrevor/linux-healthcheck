@@ -343,8 +343,16 @@ validate_settings_or_exit() {
 # only the changed ones, because the defaults are different on Fedora and Ubuntu.
 #   - Testing: --menu, change each setting, then r (Command: line
 #     matches the menu), then run that line and get the same results
+# $1 is true to print it, like $MENU_SHOWN, so main stays one line per step.
+# It's called after the title, so in a log appended with >> each Command:
+# line sits with its own run instead of above the next run's title.
+#   - Testing: --menu, r, >> out.txt twice (each Command: under its title)
 print_equivalent_command_line() {
-	local sudo_prefix script_path
+	local should_print="$1" sudo_prefix script_path
+
+	if [ "$should_print" != true ]; then
+		return
+	fi
 
 	# It starts with sudo only if this run used sudo, so the line repeats
 	# the run as it was started. sudo sets $SUDO_USER and makes $EUID 0.
@@ -384,7 +392,6 @@ run_menu_if_requested() {
 	# screen when the output goes to a file (--menu > out.txt)
 	show_menu >&2
 	MENU_SHOWN=true
-	print_equivalent_command_line
 }
 
 # Task 1: Check that services are running
@@ -558,6 +565,7 @@ main() {
 	run_menu_if_requested
 
 	print_title_and_usage
+	print_equivalent_command_line "$MENU_SHOWN"
 	check_services
 	echo
 	check_disk

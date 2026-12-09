@@ -93,8 +93,8 @@ course, Assignment 1.
     - `--menu --disk-threshold 80` (menu starts at 80)
     - `--menu --is-crontab` (no menu, checks run)
     - `--menu < /dev/null` (no terminal: note on stderr, no menu, checks run)
-    - `--menu > out.txt` (menu on the screen; the file has the `Command:`
-      line and the checks, no menu and no usage)
+    - `--menu > out.txt` (menu on the screen; the file has the title, then
+      the `Command:` line, then the checks, no menu and no usage)
     - bad input: `--disk-threshold abc`, `--disk-threshold 150`,
       `--disk-threshold --services sshd`, `--services` with no names,
       `--disk-mount-points` with no paths, `--bogus` (each must print an
