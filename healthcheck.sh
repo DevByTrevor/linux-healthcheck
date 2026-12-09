@@ -90,7 +90,7 @@ show_usage() {
 	echo "Example: sudo ./healthcheck.sh --disk-threshold 90 --disk-mount-points / /boot --services sshd"
 	# Root's crontab is needed: a normal user can't write to /var/log, and the
 	# journal may not show every error without root, but admin users can see journals.
-	echo "Crontab example (add with sudo crontab -e): 0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
+	echo "Crontab example (add with sudo crontab -e): 0 7 * * * bash /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1"
 	echo "  --disk-threshold PERCENT	warn when a disk is fuller than this, 0 to 100 (default: 50)"
 	echo "  --disk-mount-points PATH...	disk mount points to check (default: / /boot, and /home if it's mounted separately)"
 	echo "  --services NAME...		services to check are running (default: crond sshd, Ubuntu: cron ssh)"

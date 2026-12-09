@@ -160,10 +160,11 @@ needed. Anything Debian based gets the Ubuntu names.
 ### Running it from cron
 
 Add it to root's crontab with `sudo crontab -e`. A normal user's crontab can't
-write to `/var/log`.
+write to `/var/log`. The line starts with `bash` so it works even if the
+script isn't executable:
 
 ```
-0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1
+0 7 * * * bash /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1
 ```
 
 ### Example output
@@ -209,7 +210,7 @@ place of the one under "Running it from cron". It still writes every run
 to the log, and the mail says whether the code was 1 or 2:
 
 ```
-0 7 * * * /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1 || echo "healthcheck exited with $? on $(hostname), see /var/log/healthcheck.log" | mail -s "healthcheck problem" root
+0 7 * * * bash /home/username/healthcheck.sh --is-crontab >> /var/log/healthcheck.log 2>&1 || echo "healthcheck exited with $? on $(hostname), see /var/log/healthcheck.log" | mail -s "healthcheck problem" root
 ```
 
 This needs the `mail` command, which neither distro installs by default, and
