@@ -99,5 +99,8 @@ course, Assignment 1.
 
 ## Rules
 - One feature per commit. Don't commit or push unless I ask.
+- Commit messages are one short line like mine, under 50 characters,
+  lowercase, no body and no "like ..." examples: `add --menu`,
+  `warn when journal can't be read`. Keep the `Co-Authored-By` line.
 - Ask before anything that changes either VM: stopping/starting services,
   installing packages, editing /etc or crontab, rebooting.
