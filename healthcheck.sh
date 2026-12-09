@@ -320,7 +320,9 @@ fi
 #   - Testing: --menu < /dev/null (note on stderr, no menu, checks run)
 if [ "$IS_MENU" = true ] && [ "$IS_CRONTAB" = false ]; then
 	if [ -t 0 ]; then
-		show_menu
+		# The menu goes to stderr, like read's prompts, so it stays on the
+		# screen when the output goes to a file (--menu > out.txt)
+		show_menu >&2
 
 		# Print the command line that gives the same settings without the menu,
 		# so it can be run again or pasted into a crontab (add --is-crontab).

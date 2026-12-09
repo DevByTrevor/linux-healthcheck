@@ -134,6 +134,13 @@ isn't executable. It starts with `sudo` only if the menu was run with `sudo`:
 Command: sudo bash /home/username/healthcheck.sh --disk-threshold 80 --disk-mount-points / /boot /home --services sshd
 ```
 
+To keep the results, send the output to a file. The menu stays on the
+screen, and the file gets the `Command:` line and the checks:
+
+```
+sudo ./healthcheck.sh --menu > healthcheck.txt
+```
+
 Over ssh, use `ssh -t` so
 the script gets a terminal to read from. Without one, or with `--is-crontab`,
 the menu is skipped and the checks run as normal.
