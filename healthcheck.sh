@@ -125,45 +125,36 @@ validate_disk_threshold() {
 	fi
 }
 
-# Validate at least one service name was given
-# -z isn't enough: the option parser adds a space before each name, so
-# --services "" gives " ", which isn't empty but has no names in it, and the
-# check would skip every service and say all is OK. [[:space:]]* matches
-# only spaces, tabs and newlines, so the value must have something else.
-#   - Testing: --services with no names (error)
-#   - Testing: --services "" and --services " " (error)
-validate_services() {
+# Validate a list of words, like the services or mount points. Both have the
+# same rules, only the error message is different:
+#   $1 the list, $2 the option it's for, $3 what one word is called
+validate_list() {
+	# -z isn't enough: the option parser adds a space before each word, so
+	# --services "" gives " ", which isn't empty but has no names in it, and
+	# the check would skip everything and say all is OK. [[:space:]]* matches
+	# only spaces, tabs and newlines, so the list must have something else.
+	#   - Testing: --services with no names, "" or " " (error)
 	if [[ "$1" =~ ^[[:space:]]*$ ]]; then
-		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --services needs at least one service name" >&2
+		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} $2 needs at least one $3" >&2
 		return 1
 	fi
 
-	# A name starting with -- would be read as an option when the menu's
-	# Command: line is run again, so it can't be a name. The command line
-	# never gets here with one (-- starts the next option), only the menu.
+	# A word starting with -- would be read as an option when the menu's
+	# Command: line is run again. The command line never gets here with one
+	# (-- starts the next option), only the menu.
 	#   - Testing: --menu, 2, then --bogus (error, asks again)
 	if [[ "$1" =~ (^|[[:space:]])-- ]]; then
-		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --services names can't start with --" >&2
+		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} $2 can't have a $3 starting with --" >&2
 		return 1
 	fi
 }
 
-# Validate at least one mount point was given
-# Blank values are errors too, for the same reason as validate_services
-#   - Testing: --disk-mount-points with no paths (error)
-#   - Testing: --disk-mount-points "" and --disk-mount-points " " (error)
-validate_disk_mount_points() {
-	if [[ "$1" =~ ^[[:space:]]*$ ]]; then
-		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-mount-points needs at least one mount point" >&2
-		return 1
-	fi
+validate_services() {
+	validate_list "$1" --services "service name"
+}
 
-	# Same as for services, a path starting with -- would be read as an option
-	#   - Testing: --menu, 3, then --is-crontab (error, asks again)
-	if [[ "$1" =~ (^|[[:space:]])-- ]]; then
-		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-mount-points paths can't start with --" >&2
-		return 1
-	fi
+validate_disk_mount_points() {
+	validate_list "$1" --disk-mount-points "mount point"
 }
 
 # Ask a question and put the reply in $answer.
