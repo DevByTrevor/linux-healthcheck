@@ -48,9 +48,14 @@ course, Assignment 1.
   flag is lost); feed
   the loop with `done < <(...)` instead. `check_disk` feeds its `read` the
   same way.
-- Comments explain *why* and how to test, in plain language. Keep that level
-  of commenting on new code. Keep the header block (author, course, assignment)
-  and update its task list and Usage line when options change.
+- Each function gets a short comment saying what it does, plus its arguments
+  if they aren't obvious. Inside the code, comment only what's tricky, and
+  say *why*. Use as few lines as the point needs, usually one; don't pad
+  comments out to match each other. Don't explain what the code or a
+  command's flags do, and don't add `# - Testing:` lines; test steps go in
+  "Checking changes" below.
+  Keep the header block (author, course, assignment) and update its task list
+  and Usage line when options change.
 - When adding an option, update all three: the argument parser, `show_usage`,
   and the Usage line in the header.
 - `$SERVICES` and `$DISK_MOUNT_POINTS` are deliberately unquoted in `for` so
@@ -71,7 +76,9 @@ course, Assignment 1.
     - `--is-crontab` (no usage block)
     - `--disk-threshold 1` (every disk should WARN, exit 2)
     - `--disk-threshold 100` (runs, disks OK)
+    - `--disk-threshold 007` (runs, same as 7)
     - `--services sshd nosuchservice` (one OK, one WARNING, exit 2)
+    - `--services -a` (`WARNING -a was not found`, no systemctl error)
     - `--disk-mount-points / /nope` (/ OK, `WARNING /nope does not exist`, exit 2)
     - `--disk-mount-points /nope /nope2` (two WARNINGs only, no full `df` list)
     - `--disk-mount-points /etc/passwd` (`WARNING /etc/passwd is not a folder`)
@@ -89,14 +96,26 @@ course, Assignment 1.
       `bash` plus the full path, and starts with `sudo` only when run with
       sudo); `q` runs no
       checks (exit 0); threshold `abc` or `150` prints the error and asks
-      again; Enter keeps a value; an unknown choice prints an error.
+      again; Enter keeps a value; an unknown choice prints an error;
+      2 then `--bogus` prints an error and asks again; Ctrl+D at `Choose:`
+      exits 0.
     - `--menu --disk-threshold 80` (menu starts at 80)
     - `--menu --is-crontab` (no menu, checks run)
     - `--menu < /dev/null` (no terminal: note on stderr, no menu, checks run)
     - `--menu > out.txt` (menu on the screen; the file has the title, then
-      the `Command:` line, then the checks, no menu and no usage)
+      the `Command:` line, then the checks, no menu and no usage). Run it
+      twice with `>>`: each `Command:` line sits under its own title.
+    - colors: with `ssh -t` OK is green, WARNING yellow, Error red; without
+      `-t`, or piped through `| cat`, there are no color codes
+    - journal access: `cp healthcheck.sh /tmp/hc.sh`, then
+      `sudo -u nobody bash /tmp/hc.sh` (`WARNING Not run as root`) and
+      `sudo bash /tmp/hc.sh` (no such WARNING); delete `/tmp/hc.sh` after
+    - a stopped service: ask first (it changes the VM), then stop `crond`
+      (`cron` on Ubuntu), run (`is not running`), and start it again
     - bad input: `--disk-threshold abc`, `--disk-threshold 150`,
+      `--disk-threshold 99999999999999999999`,
       `--disk-threshold --services sshd`, `--services` with no names,
+      `--services ""`, `--services " "`,
       `--disk-mount-points` with no paths, `--bogus` (each must print an
       error to stderr and exit 1)
 - To check exit 0, run with no options. Whether the journal has errors since
