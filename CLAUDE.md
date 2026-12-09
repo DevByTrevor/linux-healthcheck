@@ -35,10 +35,12 @@ course, Assignment 1.
 - Each task is its own `check_*` function, called at the bottom.
 - Output lines are `OK<TAB>message` or `WARNING<TAB>message`, under
   `=== Section ===` headers. Keep this format; cron logs are read with it.
-- Errors go to stderr, followed by `show_usage >&2` and `exit 1`.
-- Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING. Any new
-  `WARNING` line must also set `WARNING_FOUND=true`. Don't pipe into a `while`
-  loop that sets it (the pipe runs it in a subshell and the flag is lost); feed
+  Print them with `report_ok` and `report_warning`, never a bare `echo`.
+- Errors go to stderr with `print_error`, followed by `show_usage >&2` and `exit 1`.
+- Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING.
+  `report_warning` sets `WARNING_FOUND=true`. Don't call it inside `$(...)`
+  or pipe into a `while` loop that calls it (both run in a subshell and the
+  flag is lost); feed
   the loop with `done < <(...)` instead. `check_disk` feeds its `read` the
   same way.
 - Comments explain *why* and how to test, in plain language. Keep that level

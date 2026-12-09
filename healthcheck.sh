@@ -84,6 +84,25 @@ if [ -t 2 ]; then
 	COLOR_ERROR_RESET=$'\e[0m'
 fi
 
+# Print one result line as OK<TAB>message or WARNING<TAB>message, the format
+# the cron log is read with. report_warning also sets WARNING_FOUND, so a
+# check can't print a WARNING and forget to make the script exit with 2.
+# Don't call them inside $(...) or a pipe: those run in a copy of the shell,
+# and the WARNING_FOUND set there is lost.
+report_ok() {
+	echo "${COLOR_OK}OK${COLOR_RESET}	$1"
+}
+
+report_warning() {
+	echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$1"
+	WARNING_FOUND=true
+}
+
+# Print an error to stderr, in red when stderr is a terminal
+print_error() {
+	echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} $1" >&2
+}
+
 # Print how to run the script
 show_usage() {
 	echo "Usage: sudo $0 [--disk-threshold PERCENT] [--disk-mount-points PATH...] [--services NAME...] [--menu] [--is-crontab] [--help]"
@@ -111,7 +130,7 @@ show_usage() {
 validate_disk_threshold() {
 	# Only digits, so it can be compared as a number
 	if ! [[ "$1" =~ ^[0-9]+$ ]]; then
-		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-threshold needs a whole number" >&2
+		print_error "--disk-threshold needs a whole number"
 		return 1
 	fi
 
@@ -124,7 +143,7 @@ validate_disk_threshold() {
 	#   - Testing: --disk-threshold 100 (runs)
 	#   - Testing: --disk-threshold 99999999999999999999 (error), 007 (runs)
 	if ! [[ "$1" =~ ^0*[0-9]{1,3}$ ]] || [ "$1" -gt 100 ]; then
-		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-threshold must be from 0 to 100" >&2
+		print_error "--disk-threshold must be from 0 to 100"
 		return 1
 	fi
 }
@@ -139,7 +158,7 @@ validate_list() {
 	# only spaces, tabs and newlines, so the list must have something else.
 	#   - Testing: --services with no names, "" or " " (error)
 	if [[ "$1" =~ ^[[:space:]]*$ ]]; then
-		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} $2 needs at least one $3" >&2
+		print_error "$2 needs at least one $3"
 		return 1
 	fi
 
@@ -148,7 +167,7 @@ validate_list() {
 	# (-- starts the next option), only the menu.
 	#   - Testing: --menu, 2, then --bogus (error, asks again)
 	if [[ "$1" =~ (^|[[:space:]])-- ]]; then
-		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} $2 can't have a $3 starting with --" >&2
+		print_error "$2 can't have a $3 starting with --"
 		return 1
 	fi
 }
@@ -243,7 +262,7 @@ show_menu() {
 				exit 0
 				;;
 			*)
-				echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} unknown choice $answer" >&2
+				print_error "unknown choice $answer"
 				;;
 		esac
 		echo
@@ -270,7 +289,7 @@ while [ $# -gt 0 ]; do
 			# (like --services) is taken as the threshold and the error is confusing.
 			#   - Testing: --disk-threshold --services sshd (error about the threshold)
 			if [ $# -eq 0 ] || [[ "$1" == --* ]]; then
-				echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-threshold needs a whole number" >&2
+				print_error "--disk-threshold needs a whole number"
 				show_usage >&2
 				exit 1
 			fi
@@ -299,7 +318,7 @@ while [ $# -gt 0 ]; do
 			exit 0
 			;;
 		*)
-			echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} unknown option $1" >&2
+			print_error "unknown option $1"
 			show_usage >&2
 			exit 1
 			;;
@@ -374,13 +393,11 @@ check_services() {
 	#   - Testing: --services -a (-a was not found)
 	for service in $SERVICES; do
 		if systemctl is-active --quiet -- "$service"; then
-			echo "${COLOR_OK}OK${COLOR_RESET}	$service is running"
+			report_ok "$service is running"
 		elif [ "$(systemctl show -p LoadState --value -- "$service")" = "not-found" ]; then
-			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$service was not found"
-			WARNING_FOUND=true
+			report_warning "$service was not found"
 		else
-			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$service is not running"
-			WARNING_FOUND=true
+			report_warning "$service is not running"
 		fi
 	done
 }
@@ -409,11 +426,10 @@ check_disk() {
 		#   - Testing: --disk-mount-points /etc/passwd (is not a folder)
 		if ! [ -d "$disk_mount_point_entered" ]; then
 			if [ -e "$disk_mount_point_entered" ]; then
-				echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$disk_mount_point_entered is not a folder"
+				report_warning "$disk_mount_point_entered is not a folder"
 			else
-				echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$disk_mount_point_entered does not exist"
+				report_warning "$disk_mount_point_entered does not exist"
 			fi
-			WARNING_FOUND=true
 			continue
 		fi
 
@@ -442,17 +458,15 @@ check_disk() {
 		# and move on to the next one.
 		#   - Testing: --disk-mount-points /proc (WARNING, no error from [)
 		if ! [[ "$usage" =~ ^[0-9]+$ ]]; then
-			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_display_name has no disk usage to check"
-			WARNING_FOUND=true
+			report_warning "$mount_display_name has no disk usage to check"
 			continue
 		fi
 
 		#   - Testing: --disk-threshold 1, then "echo $?" should print 2
 		if [ "$usage" -gt "$DISK_THRESHOLD" ]; then
-			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_display_name is at $usage_percent"
-			WARNING_FOUND=true
+			report_warning "$mount_display_name is at $usage_percent"
 		else
-			echo "${COLOR_OK}OK${COLOR_RESET}	$mount_display_name is at $usage_percent"
+			report_ok "$mount_display_name is at $usage_percent"
 		fi
 	done
 }
@@ -468,16 +482,14 @@ check_logs() {
 	#   - Testing: cp healthcheck.sh /tmp/hc.sh, then
 	#     "sudo -u nobody bash /tmp/hc.sh" (WARNING), "sudo bash /tmp/hc.sh" (no WARNING)
 	if [ "$EUID" -ne 0 ] && ! id -nG | grep -qwE "wheel|adm|systemd-journal"; then
-		echo "${COLOR_WARNING}WARNING${COLOR_RESET}	Not run as root, errors from the system may be hidden"
-		WARNING_FOUND=true
+		report_warning "Not run as root, errors from the system may be hidden"
 	fi
 
 	# Get the errors, json output was used because it's one line per entry.
 	# If journalctl fails it prints nothing, which would look like "No
 	# errors", so a failure is a WARNING instead.
 	if ! journal_json=$(journalctl -p err -o json -b); then
-		echo "${COLOR_WARNING}WARNING${COLOR_RESET}	Could not read the journal, errors were not checked"
-		WARNING_FOUND=true
+		report_warning "Could not read the journal, errors were not checked"
 		return
 	fi
 
@@ -486,10 +498,9 @@ check_logs() {
 	error_count=$(grep -c . <<< "$journal_json")
 
 	if [ "$error_count" -eq 0 ]; then
-		echo "${COLOR_OK}OK${COLOR_RESET}	No errors since last boot"
+		report_ok "No errors since last boot"
 	else
-		echo "${COLOR_WARNING}WARNING${COLOR_RESET}	Found $error_count errors since last boot"
-		WARNING_FOUND=true
+		report_warning "Found $error_count errors since last boot"
 		echo "The errors are:"
 		# -p err (priority is set to errors)
 		# -b (only display since last boot)
