@@ -137,6 +137,15 @@ validate_services() {
 		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --services needs at least one service name" >&2
 		return 1
 	fi
+
+	# A name starting with -- would be read as an option when the menu's
+	# Command: line is run again, so it can't be a name. The command line
+	# never gets here with one (-- starts the next option), only the menu.
+	#   - Testing: --menu, 2, then --bogus (error, asks again)
+	if [[ "$1" =~ (^|[[:space:]])-- ]]; then
+		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --services names can't start with --" >&2
+		return 1
+	fi
 }
 
 # Validate at least one mount point was given
@@ -146,6 +155,13 @@ validate_services() {
 validate_disk_mount_points() {
 	if [[ "$1" =~ ^[[:space:]]*$ ]]; then
 		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-mount-points needs at least one mount point" >&2
+		return 1
+	fi
+
+	# Same as for services, a path starting with -- would be read as an option
+	#   - Testing: --menu, 3, then --is-crontab (error, asks again)
+	if [[ "$1" =~ (^|[[:space:]])-- ]]; then
+		echo "${COLOR_ERROR}Error:${COLOR_ERROR_RESET} --disk-mount-points paths can't start with --" >&2
 		return 1
 	fi
 }
@@ -169,8 +185,8 @@ ask() {
 # The values from the command line (or the defaults) are the starting values,
 # so --menu --services sshd starts with sshd.
 # Pressing Enter without typing anything keeps the current value.
-# A new disk threshold is checked by validate_disk_threshold, the same as on
-# the command line, but a bad value asks again instead of exiting.
+# A new value is checked by the validate_* functions, the same as on the
+# command line, but a bad value asks again instead of exiting.
 # r returns, so the checks run as normal and exit with 0 or 2 as usual.
 # q exits with 0: nothing went wrong, the checks just weren't run (like --help).
 #   - Testing: --menu, change each setting, then r (the checks use the new values)
@@ -201,18 +217,29 @@ show_menu() {
 				done
 				;;
 			2)
-				# Enter keeps the current services, so the value is never empty
-				ask "Services, separated by spaces (Enter keeps the current ones): "
-				if [ -n "$answer" ]; then
-					SERVICES="$answer"
-				fi
+				# Enter keeps the current services, so the value is never
+				# empty. Ask again until the value is good, like 1 does.
+				while true; do
+					ask "Services, separated by spaces (Enter keeps the current ones): "
+					if [ -z "$answer" ]; then
+						break
+					elif validate_services "$answer"; then
+						SERVICES="$answer"
+						break
+					fi
+				done
 				;;
 			3)
-				# Enter keeps the current mount points, so the value is never empty
-				ask "Mount points, separated by spaces (Enter keeps the current ones): "
-				if [ -n "$answer" ]; then
-					DISK_MOUNT_POINTS="$answer"
-				fi
+				# Same as 2, for the mount points
+				while true; do
+					ask "Mount points, separated by spaces (Enter keeps the current ones): "
+					if [ -z "$answer" ]; then
+						break
+					elif validate_disk_mount_points "$answer"; then
+						DISK_MOUNT_POINTS="$answer"
+						break
+					fi
+				done
 				;;
 			r | R)
 				return
