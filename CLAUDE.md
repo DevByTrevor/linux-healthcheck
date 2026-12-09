@@ -76,8 +76,9 @@ course, Assignment 1.
       it, run it under Python's `pty` module (`script` isn't installed on
       Fedora; Ubuntu has it, but don't install it). Check: changing 1, 2
       and 3 then `r` prints a `Command:` line with all three values and
-      runs with them (exit 0 or 2), and running that line on its own gives
-      the same results, also from another folder like `/` (the line is
+      runs with them (exit 0 or 2) with no usage block, and running that
+      line on its own gives the same results, also from another folder like
+      `/` (the line is
       `bash` plus the full path, and starts with `sudo` only when run with
       sudo); `q` runs no
       checks (exit 0); threshold `abc` or `150` prints the error and asks
@@ -86,7 +87,7 @@ course, Assignment 1.
     - `--menu --is-crontab` (no menu, checks run)
     - `--menu < /dev/null` (no terminal: note on stderr, no menu, checks run)
     - `--menu > out.txt` (menu on the screen; the file has the `Command:`
-      line and the checks, no menu)
+      line and the checks, no menu and no usage)
     - bad input: `--disk-threshold abc`, `--disk-threshold 150`,
       `--disk-threshold --services sshd`, `--services` with no names,
       `--disk-mount-points` with no paths, `--bogus` (each must print an

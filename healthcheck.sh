@@ -52,6 +52,10 @@ IS_CRONTAB=false
 # the checks run
 IS_MENU=false
 
+# Set to true once the menu has been used. The usage help is skipped then:
+# the settings were just picked, and the Command: line shows them.
+MENU_SHOWN=false
+
 # Set to true by any check that prints a WARNING, so the script can exit with 2
 # at the end. This lets cron or another script tell a bad run from a good one.
 WARNING_FOUND=false
@@ -323,6 +327,7 @@ if [ "$IS_MENU" = true ] && [ "$IS_CRONTAB" = false ]; then
 		# The menu goes to stderr, like read's prompts, so it stays on the
 		# screen when the output goes to a file (--menu > out.txt)
 		show_menu >&2
+		MENU_SHOWN=true
 
 		# Print the command line that gives the same settings without the menu,
 		# so it can be run again or pasted into a crontab (add --is-crontab).
@@ -497,8 +502,10 @@ check_logs() {
 echo "Health Check on $(date)"
 echo
 
-# Display the usage helper unless you are using crontabs to run it
-if [ "$IS_CRONTAB" = false ]; then
+# Display the usage helper unless you are using crontabs to run it, or the
+# menu was just used
+#   - Testing: --menu then r (no usage), --menu < /dev/null (usage shown)
+if [ "$IS_CRONTAB" = false ] && [ "$MENU_SHOWN" = false ]; then
 	show_usage
 	echo
 fi

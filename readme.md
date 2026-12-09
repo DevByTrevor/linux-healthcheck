@@ -135,7 +135,8 @@ Command: sudo bash /home/username/healthcheck.sh --disk-threshold 80 --disk-moun
 ```
 
 To keep the results, send the output to a file. The menu stays on the
-screen, and the file gets the `Command:` line and the checks:
+screen, and the file gets the `Command:` line and the checks. The usage help
+is left out after the menu, since the `Command:` line shows the settings:
 
 ```
 sudo ./healthcheck.sh --menu > healthcheck.txt
