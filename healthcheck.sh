@@ -35,7 +35,8 @@ DISK_THRESHOLD=50
 # Each mount point is separated by a space
 # / and /boot work on both Fedora and Ubuntu. /home is only added when it's
 # its own mount point: Fedora mounts /home separately (a btrfs subvolume), but
-# on Ubuntu it's just a folder on /, so df would only repeat the / line.
+# on Ubuntu it's just a folder on /, so checking it would only show the
+# same disk and percent as / again.
 # mountpoint -q checks this quietly, so this works on any install, not just
 # these two distros. --disk-mount-points still overrides this.
 #   - Testing: run with no options on Fedora (/, /boot, /home) and Ubuntu (/, /boot)
@@ -343,39 +344,42 @@ check_services() {
 check_disk() {
 	echo "=== Disk Check ==="
 
-	# Warn about mount points that don't exist, and only give df the ones that do.
-	# Without this, df prints its own error and the missing mount point
-	# never gets a WARNING line, so it gets missed in the cron log.
-	#   - Testing: --disk-mount-points / /nope (/ is OK, /nope is a WARNING)
-	existing_mount_points=""
-	for mount_point in $DISK_MOUNT_POINTS; do
-		if [ -d "$mount_point" ]; then
-			existing_mount_points="$existing_mount_points $mount_point"
-		else
-			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_point does not exist"
+	# Check each path on its own, so we always know which path a df line is
+	# about. df reports the disk a path is on, so for a folder that isn't a
+	# mount point, like /home/trevor, df's target column says /home. Printing
+	# only that would hide what was asked for, so both are shown:
+	#   OK	/home/trevor (on /home) is at 6%
+	# It's not a WARNING: the disk the folder is on still gets checked, and
+	# /boot is just a folder on / on some installs, so the defaults would warn.
+	#   - Testing: --disk-mount-points / /etc /home/trevor (/ is OK,
+	#     /etc (on /) and /home/trevor (on /home) are OK)
+	for disk_mount_point_entered in $DISK_MOUNT_POINTS; do
+		# Warn about paths that don't exist instead of giving them to df.
+		# Without this, df prints its own error and the missing path
+		# never gets a WARNING line, so it gets missed in the cron log.
+		#   - Testing: --disk-mount-points / /nope (/ is OK, /nope is a WARNING)
+		#   - Testing: --disk-mount-points /nope /nope2 (two WARNINGs, nothing else)
+		if ! [ -d "$disk_mount_point_entered" ]; then
+			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$disk_mount_point_entered does not exist"
 			WARNING_FOUND=true
+			continue
 		fi
-	done
 
-	# Stop if none of them exist. df with no mount points would list every disk
-	#   - Testing: --disk-mount-points /nope /nope2 (two WARNINGs, nothing else)
-	if [ -z "$existing_mount_points" ]; then
-		return
-	fi
+		# --output=pcent,target (only the percent with mount point)
+		# tail -n +2 (skip the header line)
+		# read takes the one line that's left. It's fed with < <(...) instead
+		# of a pipe, because a pipe runs read in a separate copy of the shell
+		# and the variables would be empty afterwards.
+		read -r usage_percent real_mount_point < <(df --output=pcent,target "$disk_mount_point_entered" | tail -n +2)
 
-	# $existing_mount_points needs to be left without quotes around it so bash will
-	# split them into each mount point for df
-	# --output=pcent,target (only the percent with mount point)
-	# tail -n +2 (skip the header line)
-	# The df output is fed in at the bottom with < <(...) instead of piping it
-	# into the while loop. A pipe runs the loop in a separate copy of the shell,
-	# so WARNING_FOUND=true inside it would be lost when the loop ends.
-	#   - Testing: --disk-threshold 1, then "echo $?" should print 2
-	# The disable line below stops shellcheck warning about the unquoted
-	# $existing_mount_points in the df at the bottom. It has to go above the
-	# while because shellcheck counts the whole loop as one command.
-	# shellcheck disable=SC2086
-	while read -r usage_percent mount_point; do
+		# Name the path that was asked for, and add the mount point it's on
+		# when that's different
+		if [ "$disk_mount_point_entered" = "$real_mount_point" ]; then
+			mount_display_name="$disk_mount_point_entered"
+		else
+			mount_display_name="$disk_mount_point_entered (on $real_mount_point)"
+		fi
+
 		# Removes the % so the number can be compared
 		usage=${usage_percent%\%}
 
@@ -384,18 +388,19 @@ check_disk() {
 		# and move on to the next one.
 		#   - Testing: --disk-mount-points /proc (WARNING, no error from [)
 		if ! [[ "$usage" =~ ^[0-9]+$ ]]; then
-			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_point has no disk usage to check"
+			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_display_name has no disk usage to check"
 			WARNING_FOUND=true
 			continue
 		fi
 
+		#   - Testing: --disk-threshold 1, then "echo $?" should print 2
 		if [ "$usage" -gt "$DISK_THRESHOLD" ]; then
-			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_point is at $usage_percent"
+			echo "${COLOR_WARNING}WARNING${COLOR_RESET}	$mount_display_name is at $usage_percent"
 			WARNING_FOUND=true
 		else
-			echo "${COLOR_OK}OK${COLOR_RESET}	$mount_point is at $usage_percent"
+			echo "${COLOR_OK}OK${COLOR_RESET}	$mount_display_name is at $usage_percent"
 		fi
-	done < <(df --output=pcent,target $existing_mount_points | tail -n +2)
+	done
 }
 
 # Task 3: Look for errors in the system log

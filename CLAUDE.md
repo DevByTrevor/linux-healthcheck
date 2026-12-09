@@ -39,21 +39,20 @@ course, Assignment 1.
 - Exit status: 0 all checks OK, 1 bad options, 2 at least one WARNING. Any new
   `WARNING` line must also set `WARNING_FOUND=true`. Don't pipe into a `while`
   loop that sets it (the pipe runs it in a subshell and the flag is lost); feed
-  the loop with `done < <(...)` instead, as `check_disk` does.
+  the loop with `done < <(...)` instead. `check_disk` feeds its `read` the
+  same way.
 - Comments explain *why* and how to test, in plain language. Keep that level
   of commenting on new code. Keep the header block (author, course, assignment)
   and update its task list and Usage line when options change.
 - When adding an option, update all three: the argument parser, `show_usage`,
   and the Usage line in the header.
-- `$SERVICES`, `$DISK_MOUNT_POINTS` and `$existing_mount_points` are deliberately
-  unquoted in `for` and `df` so they split into words. Don't "fix" that.
+- `$SERVICES` and `$DISK_MOUNT_POINTS` are deliberately unquoted in `for` so
+  they split into words. Don't "fix" that.
 - Don't add `set -euo pipefail` without asking; the script isn't written for it.
 
 ## Checking changes
 - Lint on Fedora: `ssh trevor@fedora 'cd ~/dev/linux-healthcheck && shellcheck healthcheck.sh'`
-  It should print nothing. The intentional word splitting in the `df ...
-  $existing_mount_points` line is silenced by a `# shellcheck disable=SC2086`
-  above the `while` loop in `check_disk`. Don't remove it or widen it.
+  It should print nothing, with no `# shellcheck disable` lines added.
 - Then run these on Fedora, and on Ubuntu for anything that touches services,
   disks or the journal, and confirm the output and exit code (`echo $?`):
     - no options (defaults, usage shown at top). Services are `crond sshd` on
@@ -68,6 +67,9 @@ course, Assignment 1.
     - `--services sshd nosuchservice` (one OK, one WARNING, exit 2)
     - `--disk-mount-points / /nope` (/ OK, `WARNING /nope does not exist`, exit 2)
     - `--disk-mount-points /nope /nope2` (two WARNINGs only, no full `df` list)
+    - `--disk-mount-points / /etc /home/trevor` (`/ is at`, `/etc (on /) is
+      at`; on Fedora `/home/trevor (on /home) is at`, on Ubuntu `(on /)`)
+    - `--disk-mount-points /proc` (`WARNING /proc has no disk usage to check`)
     - `--menu` needs a terminal: use `ssh -t` and type the keys. To script
       it, run it under Python's `pty` module (`script` isn't installed on
       Fedora; Ubuntu has it, but don't install it). Check: changing 1, 2
