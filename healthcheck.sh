@@ -418,8 +418,10 @@ check_disk() {
 		read -r usage_percent real_mount_point < <(df --output=pcent,target "$disk_mount_point_entered" | tail -n +2)
 
 		# Name the path that was asked for, and add the mount point it's on
-		# when that's different
-		if [ "$disk_mount_point_entered" = "$real_mount_point" ]; then
+		# when that's different. realpath -s tidies the path first, so /boot/
+		# or //boot still match /boot (-s leaves links as they are).
+		#   - Testing: --disk-mount-points /boot/ (/boot/ is at, no "on")
+		if [ "$(realpath -s "$disk_mount_point_entered")" = "$real_mount_point" ]; then
 			mount_display_name="$disk_mount_point_entered"
 		else
 			mount_display_name="$disk_mount_point_entered (on $real_mount_point)"

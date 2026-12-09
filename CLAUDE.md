@@ -71,6 +71,7 @@ course, Assignment 1.
     - `--disk-mount-points / /etc /home/trevor` (`/ is at`, `/etc (on /) is
       at`; on Fedora `/home/trevor (on /home) is at`, on Ubuntu `(on /)`)
     - `--disk-mount-points /proc` (`WARNING /proc has no disk usage to check`)
+    - `--disk-mount-points /boot/ //boot` (`/boot/ is at`, `//boot is at`, no `(on /boot)`)
     - `--menu` needs a terminal: use `ssh -t` and type the keys. To script
       it, run it under Python's `pty` module (`script` isn't installed on
       Fedora; Ubuntu has it, but don't install it). Check: changing 1, 2
