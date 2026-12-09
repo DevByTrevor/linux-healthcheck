@@ -337,13 +337,13 @@ validate_settings_or_exit() {
 	fi
 }
 
-# Print the command line that gives the same settings without the menu,
-# so it can be run again or pasted into a crontab (add --is-crontab).
-# All three settings are printed, not only the changed ones, because
-# the defaults are different on Fedora and Ubuntu.
+# Print a command line that runs the script with the current settings,
+# so a run set up another way (like the menu) can be repeated or pasted
+# into a crontab (add --is-crontab). All three settings are printed, not
+# only the changed ones, because the defaults are different on Fedora and Ubuntu.
 #   - Testing: --menu, change each setting, then r (Command: line
 #     matches the menu), then run that line and get the same results
-print_menu_command() {
+print_equivalent_command_line() {
 	# It starts with sudo only if this run used sudo, so the line repeats
 	# the run as it was started. sudo sets $SUDO_USER and makes $EUID 0.
 	#   - Testing: --menu then r (no sudo), sudo bash ./healthcheck.sh
@@ -382,7 +382,7 @@ run_menu_if_requested() {
 	# screen when the output goes to a file (--menu > out.txt)
 	show_menu >&2
 	MENU_SHOWN=true
-	print_menu_command
+	print_equivalent_command_line
 }
 
 # Task 1: Check that services are running
@@ -523,7 +523,7 @@ check_logs() {
 # Print the title line, then the usage help unless the script runs from
 # cron or the menu was just used (the Command: line shows the settings then)
 #   - Testing: --menu then r (no usage), --menu < /dev/null (usage shown)
-print_report_header() {
+print_title_and_usage() {
 	echo "Health Check on $(date)"
 	echo
 
@@ -549,7 +549,7 @@ main() {
 	validate_settings_or_exit
 	run_menu_if_requested
 
-	print_report_header
+	print_title_and_usage
 	check_services
 	echo
 	check_disk
