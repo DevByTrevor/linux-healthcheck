@@ -269,70 +269,97 @@ show_menu() {
 	done
 }
 
-# Read options from the command line
-# $1 is always current value
-# shift will remove that value making the new one $1
-# It will loop until it has no more values
-while [ $# -gt 0 ]; do
-	case "$1" in
-		--services)
-			shift
-			SERVICES=""
-			while [ $# -gt 0 ] && [[ "$1" != --* ]]; do
-				SERVICES="$SERVICES $1"
+# Read the options from the command line into the settings at the top.
+# $1 is always the current option, and shift removes it so the next one
+# becomes $1. It loops until there are none left.
+parse_command_line_options() {
+	while [ $# -gt 0 ]; do
+		case "$1" in
+			--services)
 				shift
-			done
-			;;
-		--disk-threshold)
-			shift
-			# Stop if the number was left out. Without this, the next option
-			# (like --services) is taken as the threshold and the error is confusing.
-			#   - Testing: --disk-threshold --services sshd (error about the threshold)
-			if [ $# -eq 0 ] || [[ "$1" == --* ]]; then
-				print_error "--disk-threshold needs a whole number"
+				SERVICES=""
+				while [ $# -gt 0 ] && [[ "$1" != --* ]]; do
+					SERVICES="$SERVICES $1"
+					shift
+				done
+				;;
+			--disk-threshold)
+				shift
+				# Stop if the number was left out. Without this, the next option
+				# (like --services) is taken as the threshold and the error is confusing.
+				#   - Testing: --disk-threshold --services sshd (error about the threshold)
+				if [ $# -eq 0 ] || [[ "$1" == --* ]]; then
+					print_error "--disk-threshold needs a whole number"
+					show_usage >&2
+					exit 1
+				fi
+				DISK_THRESHOLD="$1"
+				shift
+				;;
+			--disk-mount-points)
+				shift
+				DISK_MOUNT_POINTS=""
+				# Get the mount points until the end, or the next option
+				while [ $# -gt 0 ] && [[ "$1" != --* ]]; do
+					DISK_MOUNT_POINTS="$DISK_MOUNT_POINTS $1"
+					shift
+				done
+				;;
+			--menu)
+				IS_MENU=true
+				shift
+				;;
+			--is-crontab)
+				IS_CRONTAB=true
+				shift
+				;;
+			--help)
+				show_usage
+				exit 0
+				;;
+			*)
+				print_error "unknown option $1"
 				show_usage >&2
 				exit 1
-			fi
-			DISK_THRESHOLD="$1"
-			shift
-			;;
-		--disk-mount-points)
-			shift
-			DISK_MOUNT_POINTS=""
-			# Get the mount points until the end, or the next option
-			while [ $# -gt 0 ] && [[ "$1" != --* ]]; do
-				DISK_MOUNT_POINTS="$DISK_MOUNT_POINTS $1"
-				shift
-			done
-			;;
-		--menu)
-			IS_MENU=true
-			shift
-			;;
-		--is-crontab)
-			IS_CRONTAB=true
-			shift
-			;;
-		--help)
-			show_usage
-			exit 0
-			;;
-		*)
-			print_error "unknown option $1"
-			show_usage >&2
-			exit 1
-			;;
-	esac
-done
+				;;
+		esac
+	done
+}
 
 # Validate the settings from the command line. The || chain stops at the
 # first bad value, so only one error is printed, then the usage and exit 1.
-if ! validate_disk_threshold "$DISK_THRESHOLD" ||
-	! validate_services "$SERVICES" ||
-	! validate_disk_mount_points "$DISK_MOUNT_POINTS"; then
-	show_usage >&2
-	exit 1
-fi
+validate_settings_or_exit() {
+	if ! validate_disk_threshold "$DISK_THRESHOLD" ||
+		! validate_services "$SERVICES" ||
+		! validate_disk_mount_points "$DISK_MOUNT_POINTS"; then
+		show_usage >&2
+		exit 1
+	fi
+}
+
+# Print the command line that gives the same settings without the menu,
+# so it can be run again or pasted into a crontab (add --is-crontab).
+# All three settings are printed, not only the changed ones, because
+# the defaults are different on Fedora and Ubuntu.
+#   - Testing: --menu, change each setting, then r (Command: line
+#     matches the menu), then run that line and get the same results
+print_menu_command() {
+	# It starts with sudo only if this run used sudo, so the line repeats
+	# the run as it was started. sudo sets $SUDO_USER and makes $EUID 0.
+	#   - Testing: --menu then r (no sudo), sudo bash ./healthcheck.sh
+	#     --menu then r (starts with sudo)
+	sudo_prefix=""
+	if [ "$EUID" -eq 0 ] && [ -n "$SUDO_USER" ]; then
+		sudo_prefix="sudo "
+	fi
+	# bash and the full path, so the line works from any folder or a
+	# crontab, even if the script isn't executable (chmod +x). %q puts a
+	# \ before spaces and characters like " $ ` \ in the path, so a folder
+	# like "my scripts" or "my $stuff" works (double quotes can't do $).
+	printf -v script_path '%q' "$(realpath "$0")"
+	echo "Command: ${sudo_prefix}bash $script_path --disk-threshold $DISK_THRESHOLD --disk-mount-points ${DISK_MOUNT_POINTS# } --services ${SERVICES# }"
+	echo
+}
 
 # Show the menu if --menu was given, but never from cron. --is-crontab skips it,
 # and so does having no terminal to type in: [ -t 0 ] is false when standard
@@ -341,38 +368,22 @@ fi
 # input that never comes. The note says why the menu didn't show.
 #   - Testing: --menu --is-crontab (no menu, checks run)
 #   - Testing: --menu < /dev/null (note on stderr, no menu, checks run)
-if [ "$IS_MENU" = true ] && [ "$IS_CRONTAB" = false ]; then
-	if [ -t 0 ]; then
-		# The menu goes to stderr, like read's prompts, so it stays on the
-		# screen when the output goes to a file (--menu > out.txt)
-		show_menu >&2
-		MENU_SHOWN=true
-
-		# Print the command line that gives the same settings without the menu,
-		# so it can be run again or pasted into a crontab (add --is-crontab).
-		# All three settings are printed, not only the changed ones, because
-		# the defaults are different on Fedora and Ubuntu.
-		#   - Testing: --menu, change each setting, then r (Command: line
-		#     matches the menu), then run that line and get the same results
-		# It starts with sudo only if this run used sudo, so the line repeats
-		# the run as it was started. sudo sets $SUDO_USER and makes $EUID 0.
-		#   - Testing: --menu then r (no sudo), sudo bash ./healthcheck.sh
-		#     --menu then r (starts with sudo)
-		sudo_prefix=""
-		if [ "$EUID" -eq 0 ] && [ -n "$SUDO_USER" ]; then
-			sudo_prefix="sudo "
-		fi
-		# bash and the full path, so the line works from any folder or a
-		# crontab, even if the script isn't executable (chmod +x). %q puts a
-		# \ before spaces and characters like " $ ` \ in the path, so a folder
-		# like "my scripts" or "my $stuff" works (double quotes can't do $).
-		printf -v script_path '%q' "$(realpath "$0")"
-		echo "Command: ${sudo_prefix}bash $script_path --disk-threshold $DISK_THRESHOLD --disk-mount-points ${DISK_MOUNT_POINTS# } --services ${SERVICES# }"
-		echo
-	else
-		echo "Note: --menu needs a terminal, running the checks without it" >&2
+run_menu_if_requested() {
+	if [ "$IS_MENU" = false ] || [ "$IS_CRONTAB" = true ]; then
+		return
 	fi
-fi
+
+	if ! [ -t 0 ]; then
+		echo "Note: --menu needs a terminal, running the checks without it" >&2
+		return
+	fi
+
+	# The menu goes to stderr, like read's prompts, so it stays on the
+	# screen when the output goes to a file (--menu > out.txt)
+	show_menu >&2
+	MENU_SHOWN=true
+	print_menu_command
+}
 
 # Task 1: Check that services are running
 check_services() {
@@ -509,27 +520,43 @@ check_logs() {
 	fi
 }
 
-# Run all three checks
-echo "Health Check on $(date)"
-echo
-
-# Display the usage helper unless you are using crontabs to run it, or the
-# menu was just used
+# Print the title line, then the usage help unless the script runs from
+# cron or the menu was just used (the Command: line shows the settings then)
 #   - Testing: --menu then r (no usage), --menu < /dev/null (usage shown)
-if [ "$IS_CRONTAB" = false ] && [ "$MENU_SHOWN" = false ]; then
-	show_usage
+print_report_header() {
+	echo "Health Check on $(date)"
 	echo
-fi
 
-check_services
-echo
-check_disk
-echo
-check_logs
+	if [ "$IS_CRONTAB" = false ] && [ "$MENU_SHOWN" = false ]; then
+		show_usage
+		echo
+	fi
+}
 
 # Exit with 2 if any check printed a WARNING, 0 if everything was OK
 #   - Testing: run the script, then "echo $?"
-if [ "$WARNING_FOUND" = true ]; then
-	exit 2
-fi
-exit 0
+exit_with_status_from_warnings() {
+	if [ "$WARNING_FOUND" = true ]; then
+		exit 2
+	fi
+	exit 0
+}
+
+# Read the settings, then run the three checks. Every step is a function
+# above, so this reads as the order the script does things in.
+main() {
+	parse_command_line_options "$@"
+	validate_settings_or_exit
+	run_menu_if_requested
+
+	print_report_header
+	check_services
+	echo
+	check_disk
+	echo
+	check_logs
+
+	exit_with_status_from_warnings
+}
+
+main "$@"
