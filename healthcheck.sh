@@ -318,7 +318,12 @@ if [ "$IS_MENU" = true ] && [ "$IS_CRONTAB" = false ]; then
 		if [ "$EUID" -eq 0 ] && [ -n "$SUDO_USER" ]; then
 			sudo_prefix="sudo "
 		fi
-		echo "Command: ${sudo_prefix}$0 --disk-threshold $DISK_THRESHOLD --disk-mount-points ${DISK_MOUNT_POINTS# } --services ${SERVICES# }"
+		# bash and the full path, so the line works from any folder or a
+		# crontab, even if the script isn't executable (chmod +x). %q puts a
+		# \ before spaces and characters like " $ ` \ in the path, so a folder
+		# like "my scripts" or "my $stuff" works (double quotes can't do $).
+		printf -v script_path '%q' "$(realpath "$0")"
+		echo "Command: ${sudo_prefix}bash $script_path --disk-threshold $DISK_THRESHOLD --disk-mount-points ${DISK_MOUNT_POINTS# } --services ${SERVICES# }"
 		echo
 	else
 		echo "Note: --menu needs a terminal, running the checks without it" >&2

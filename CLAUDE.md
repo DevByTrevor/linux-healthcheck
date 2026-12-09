@@ -75,7 +75,8 @@ course, Assignment 1.
       Fedora; Ubuntu has it, but don't install it). Check: changing 1, 2
       and 3 then `r` prints a `Command:` line with all three values and
       runs with them (exit 0 or 2), and running that line on its own gives
-      the same results (the line starts with `sudo` only when run with
+      the same results, also from another folder like `/` (the line is
+      `bash` plus the full path, and starts with `sudo` only when run with
       sudo); `q` runs no
       checks (exit 0); threshold `abc` or `150` prints the error and asks
       again; Enter keeps a value; an unknown choice prints an error.
